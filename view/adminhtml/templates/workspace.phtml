@@ -1,0 +1,379 @@
+<?php
+/** @var \KramKit\EuProductSafety\Block\Adminhtml\Workspace $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$data = $block->dataForPage();
+?>
+<div class="kk-workspace">
+<?php if (isset($data['profiles'])): ?>
+    <div class="kk-row">
+        <div>
+            <h2><?= $escaper->escapeHtml(__('Safety profiles')) ?></h2>
+            <a href="<?= $escaper->escapeUrl($block->getUrl('*/queue/index')) ?>">
+                <?= $escaper->escapeHtml(__('Check store coverage')) ?>
+            </a>
+            <p><?= $escaper->escapeHtml(__(
+                'Group products with the same contacts, type and safety information in one store view.'
+            )) ?></p>
+        </div>
+        <?php if ($block->can('edit')): ?>
+            <a class="action-primary" href="<?= $escaper->escapeUrl($block->getUrl('*/*/index', ['new' => 1])) ?>">
+                <?= $escaper->escapeHtml(__('New profile')) ?>
+            </a>
+        <?php endif; ?>
+    </div>
+    <table class="data-grid">
+        <thead><tr>
+        <?php
+        $columns = [
+            __('Profile'), __('Store view'), __('Last action'),
+            __('Published revision'), __('Panel'), __('Updated (UTC)'),
+        ];
+        ?>
+        <?php foreach ($columns as $label): ?>
+            <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml($label) ?></th>
+        <?php endforeach; ?>
+        </tr></thead>
+        <tbody>
+        <?php foreach (array_slice($data['profiles'], 0, 30) as $row): ?>
+            <?php $store = $data['stores'][$row['store_id']]; ?>
+            <tr>
+                <td><a href="<?= $escaper->escapeUrl($block->getUrl('*/*/index', ['id' => $row['profile_id']])) ?>">
+                    #<?= (int)$row['profile_id'] ?> <?= $escaper->escapeHtml($row['label'] ?: __('Untitled')) ?>
+                </a></td>
+                <td><?= $escaper->escapeHtml($store['label']) ?></td>
+                <td>
+                    <?= $escaper->escapeHtml($block->actionLabel($row['action'])) ?> · <?= (int)$row['revision'] ?>
+                </td>
+                <td><?= $row['live_revision'] ? (int)$row['live_revision'] : '—' ?></td>
+                <td><?= $escaper->escapeHtml($store['enabled'] ? __('On') : __('Off')) ?></td>
+                <td><?= $escaper->escapeHtml($row['created_at']) ?></td>
+            </tr>
+        <?php endforeach; ?>
+        <?php if (!$data['profiles']): ?>
+            <tr><td colspan="6">
+                <?= $escaper->escapeHtml(__('No profiles here yet. Start with one supplier and a few SKUs.')) ?>
+            </td></tr>
+        <?php endif; ?>
+        </tbody>
+    </table>
+    <div class="kk-row">
+        <?php if ($data['page'] > 1): ?>
+            <a href="<?= $escaper->escapeUrl($block->getUrl('*/*/index', ['p' => $data['page'] - 1])) ?>">
+                <?= $escaper->escapeHtml(__('Previous')) ?>
+            </a>
+        <?php endif; ?>
+        <?php if (count($data['profiles']) > 30): ?>
+            <a href="<?= $escaper->escapeUrl($block->getUrl('*/*/index', ['p' => $data['page'] + 1])) ?>">
+                <?= $escaper->escapeHtml(__('Next')) ?>
+            </a>
+        <?php endif; ?>
+    </div>
+    <p><?= $escaper->escapeHtml(__(
+        'Enable the panel under Stores → Configuration → KramKit → EU Product Safety.'
+    )) ?></p>
+<?php else: ?>
+    <a href="<?= $escaper->escapeUrl($block->getUrl('*/*/index')) ?>">
+        <?= $escaper->escapeHtml(__('All profiles')) ?>
+    </a>
+    <?php if (isset($data['error'])): ?>
+        <p><?= $escaper->escapeHtml($data['error']) ?></p>
+    <?php else: ?>
+        <?php
+        $head = $data['head'];
+        $id = (int)$head['profile_id'];
+        $fields = $data['snapshot']['fields'];
+        $multiline = ['items', 'manufacturer_address', 'responsible_address', 'warnings', 'rationale'];
+        $labels = [
+            'label' => __('Internal label'),
+            'product_type' => __('Product type'),
+            'items' => __('SKU and product identifier'),
+            'manufacturer_ref' => __('Library contact version (overrides the fields below)'),
+            'manufacturer_name' => __('Manufacturer name'),
+            'manufacturer_address' => __('Manufacturer postal address'),
+            'manufacturer_country' => __('Country of establishment'),
+            'manufacturer_email' => __('Manufacturer email'),
+            'responsible_ref' => __('Library contact version (overrides the fields below)'),
+            'responsible_name' => __('EU responsible person name'),
+            'responsible_address' => __('Responsible person postal address'),
+            'responsible_country' => __('Responsible person country'),
+            'responsible_email' => __('Responsible person email'),
+            'warning_mode' => __('Warning decision'),
+            'warnings' => __('Warnings and safety information'),
+            'pictogram' => __('Additional safety symbol'),
+            'document_refs' => __('Approved documents (select up to ten versions)'),
+            'languages' => __('Reviewed languages in this offer, for example fr,nl'),
+            'source_store' => __('Track changes to the original warning in another store view'),
+            'rationale' => __('Reason no warnings apply (private)'),
+            'source' => __('Evidence reference (private)'),
+        ];
+        $modes = ['' => __('Choose a decision'), 'required' => __('Show warnings'), 'none' => __('No warnings apply')];
+        $groups = [
+            'label' => __('Products'),
+            'manufacturer_ref' => __('Manufacturer'),
+            'responsible_ref' => __('EU responsible person'),
+            'warning_mode' => __('Safety review'),
+        ];
+        ?>
+        <?php if ($id): ?>
+            <div class="kk-row">
+                <h2>#<?= (int)$id ?> <?= $escaper->escapeHtml($fields['label'] ?: __('Untitled')) ?></h2>
+                <strong><?= $escaper->escapeHtml($data['stores'][$head['store_id']]['label']) ?></strong>
+            </div>
+            <?php if (!$data['stores'][$head['store_id']]['enabled']): ?>
+                <p class="kk-note"><?= $escaper->escapeHtml(__(
+                    'Panel off. Enable it under Stores → Configuration → KramKit → EU Product Safety.'
+                )) ?></p>
+            <?php endif; ?>
+            <?php if (!$data['current']): ?>
+                <a href="<?= $escaper->escapeUrl($block->getUrl('*/*/index', ['id' => $id])) ?>">
+                    <?= $escaper->escapeHtml(__('Return to the latest revision')) ?>
+                </a>
+                <?php if ($block->can('edit')): ?>
+                    <form method="post" action="<?= $escaper->escapeUrl($block->getUrl('*/*/restore')) ?>">
+                        <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+                        <input type="hidden" name="profile_id" value="<?= (int)$id ?>">
+                        <input type="hidden" name="revision" value="<?= (int)$head['revision'] ?>">
+                        <input type="hidden" name="restore_revision" value="<?= (int)$data['revision'] ?>">
+                        <label><input type="checkbox" name="confirm" value="1" required>
+                            <?= $escaper->escapeHtml(__('Replace the working draft. Live information will stay online.')) ?>
+                        </label>
+                        <button type="submit"><?= $escaper->escapeHtml(__('Restore as new draft')) ?></button>
+                    </form>
+                <?php endif; ?>
+            <?php endif; ?>
+            <?php if (isset($data['snapshot']['removal'])): ?>
+                <?php $removed = $data['snapshot']['removal']; ?>
+                <p class="kk-note"><?= $escaper->escapeHtml(__(
+                    'Removed revision %1 from %2. The saved fields below remain available for editing.',
+                    $removed['revision'],
+                    implode(', ', $removed['skus'])
+                )) ?></p>
+            <?php endif; ?>
+            <div class="kk-review">
+                <section>
+                    <h3><?= $escaper->escapeHtml(__(
+                        'Saved revision %1 · %2',
+                        $data['revision'],
+                        $data['snapshot']['locale']
+                    )) ?></h3>
+                    <dl class="kk-list">
+                        <?php foreach ($labels as $key => $label): ?>
+                            <?php if ($fields[$key] !== '' && $key !== 'label'): ?>
+                                <dt><?= $escaper->escapeHtml($label) ?></dt>
+                                <?php
+                                $value = $fields[$key];
+                                if (isset($data['choices'][$key])) {
+                                    $value = implode(', ', array_map(
+                                        static fn ($ref) => $data['choices'][$key][$ref] ?? $ref,
+                                        explode(',', $value)
+                                    ));
+                                }
+                                ?>
+                                <dd><?= $escaper->escapeHtml($key === 'warning_mode' ? $modes[$value] : $value) ?></dd>
+                            <?php endif; ?>
+                        <?php endforeach; ?>
+                    </dl>
+                    <?php if ($data['snapshot']['products']): ?>
+                        <details>
+                            <summary><?= $escaper->escapeHtml(__(
+                                'Product names and image references (%1)',
+                                count($data['snapshot']['products'])
+                            )) ?></summary>
+                            <?php foreach ($data['snapshot']['products'] as $product): ?>
+                                <?php $parts = [$product['sku'], $product['name'] ?? '—', $product['image'] ?? '—']; ?>
+                                <p><?= $escaper->escapeHtml(implode(' · ', $parts)) ?></p>
+                            <?php endforeach; ?>
+                        </details>
+                    <?php endif; ?>
+                </section>
+                <section>
+                    <?php if ($data['live']): ?>
+                        <?php $params = ['id' => $id, 'version' => $head['live_revision']]; ?>
+                        <a href="<?= $escaper->escapeUrl($block->getUrl('*/*/index', $params)) ?>">
+                            <?= $escaper->escapeHtml(__('Published revision %1', $head['live_revision'])) ?>
+                        </a>
+                        <?php $skus = array_column($data['live']['products'], 'sku'); ?>
+                        <p><?= $escaper->escapeHtml(__('Published SKUs')) ?>
+                            · <?= $escaper->escapeHtml(implode(', ', $skus)) ?>
+                        </p>
+                    <?php else: ?>
+                        <p><?= $escaper->escapeHtml(__('No published revision')) ?></p>
+                    <?php endif; ?>
+                    <?php if ($data['current']): ?>
+                        <?php $review = $data['review']; ?>
+                        <?php if ($review['issues']): ?>
+                            <h3><?= $escaper->escapeHtml(__('Needs review')) ?></h3>
+                            <ul class="kk-note">
+                                <?php foreach ($review['issues'] as $issue): ?>
+                                    <li><?= $escaper->escapeHtml($issue) ?></li>
+                                <?php endforeach; ?>
+                            </ul>
+                        <?php elseif ($data['draft']): ?>
+                            <h3><?= $escaper->escapeHtml(__(
+                                'Products ready for review · %1',
+                                count($review['offers'])
+                            )) ?></h3>
+                            <?php
+                            $groupsByEffect = [
+                                'added' => __('New panels'),
+                                'changed' => __('Updated panels or catalog references'),
+                                'unchanged' => __('Unchanged panels'),
+                                'removed' => __('Panels to remove'),
+                            ];
+                            ?>
+                            <?php foreach ($groupsByEffect as $effect => $title): ?>
+                                <?php if ($review['impact'][$effect]): ?>
+                                    <p class="<?= $effect === 'removed' ? 'kk-note' : 'kk-impact' ?>">
+                                        <strong><?= $escaper->escapeHtml($title) ?></strong>
+                                        <?= $escaper->escapeHtml(implode(', ', $review['impact'][$effect])) ?>
+                                    </p>
+                                <?php endif; ?>
+                            <?php endforeach; ?>
+                            <p><?= $escaper->escapeHtml(__(
+                                'Verify photos, identifiers, contacts and languages. Checks cover completeness only.'
+                            )) ?></p>
+                            <?php if ($block->can('publish')): ?>
+                                <form method="post" action="<?= $escaper->escapeUrl($block->getUrl('*/*/publish')) ?>">
+                                    <input type="hidden" name="form_key"
+                                        value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+                                    <input type="hidden" name="profile_id" value="<?= (int)$id ?>">
+                                    <input type="hidden" name="revision" value="<?= (int)$head['revision'] ?>">
+                                    <label><input type="checkbox" name="confirm" value="1" required>
+                                        <?= $escaper->escapeHtml(__('I reviewed the data and affected SKUs.')) ?>
+                                    </label>
+                                    <button class="action-primary" type="submit">
+                                        <?= $escaper->escapeHtml(__('Publish saved revision')) ?>
+                                    </button>
+                                </form>
+                            <?php endif; ?>
+                        <?php endif; ?>
+                        <?php if ($data['live'] && $block->can('publish')): ?>
+                            <details>
+                                <summary><?= $escaper->escapeHtml(__('Remove published information')) ?></summary>
+                                <form method="post" action="<?= $escaper->escapeUrl($block->getUrl('*/*/remove')) ?>">
+                                    <input type="hidden" name="form_key"
+                                        value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+                                    <input type="hidden" name="profile_id" value="<?= (int)$id ?>">
+                                    <input type="hidden" name="revision" value="<?= (int)$head['revision'] ?>">
+                                    <label><input type="checkbox" name="confirm" value="1" required>
+                                        <?= $escaper->escapeHtml(__(
+                                            'Remove all panels in this profile. Sales continue and no notices are sent.'
+                                        )) ?>
+                                    </label>
+                                    <button type="submit"><?= $escaper->escapeHtml(__('Remove panel')) ?></button>
+                                </form>
+                            </details>
+                        <?php endif; ?>
+                    <?php endif; ?>
+                </section>
+            </div>
+        <?php endif; ?>
+        <?php if ((!$id || $data['current']) && $block->can('edit')): ?>
+            <?php
+            $retry = $data['retry'];
+            $fields = ($retry['fields'] ?? []) + $fields;
+            $open = !$id || $retry || $data['review']['issues'];
+            ?>
+            <details class="kk-edit" <?= $open ? 'open' : '' ?>>
+                <summary><?= $escaper->escapeHtml($id ? __('Edit a draft') : __('New safety profile')) ?></summary>
+                <form method="post" action="<?= $escaper->escapeUrl($block->getUrl('*/*/save')) ?>">
+                    <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+                    <input type="hidden" name="profile_id" value="<?= (int)$id ?>">
+                    <input type="hidden" name="revision" value="<?= (int)$head['revision'] ?>">
+                    <?php if (!$id): ?>
+                        <label><?= $escaper->escapeHtml(__('Store view')) ?>
+                            <select name="store_id" required>
+                                <option value=""><?= $escaper->escapeHtml(__('Select one store view')) ?></option>
+                                <?php foreach ($data['stores'] as $storeId => $store): ?>
+                                    <option value="<?= (int)$storeId ?>"
+                                        <?= $data['preset'] === $storeId ? 'selected' : '' ?>>
+                                            <?= $escaper->escapeHtml($store['label']) ?>
+                                        </option>
+                                <?php endforeach; ?>
+                            </select>
+                        </label>
+                    <?php endif; ?>
+                    <?php foreach ($labels as $key => $label): ?>
+                        <?php if (isset($groups[$key])): ?>
+                            <h3><?= $escaper->escapeHtml($groups[$key]) ?></h3>
+                        <?php endif; ?>
+                        <?php if ($key === 'responsible_name'): ?>
+                            <p><?= $escaper->escapeHtml(__(
+                                'Required for manufacturers outside the EU. Enter all four fields or leave them blank.'
+                            )) ?></p>
+                        <?php endif; ?>
+                        <label><?= $escaper->escapeHtml($label) ?>
+                            <?php if (isset($data['choices'][$key])): ?>
+                                <?php $multi = $key === 'document_refs'; ?>
+                                <select name="fields[<?= $escaper->escapeHtmlAttr($key) ?>]<?= $multi ? '[]' : '' ?>"
+                                    <?= $multi ? 'multiple' : '' ?>>
+                                    <?php if (!$multi): ?>
+                                        <option value=""><?= $escaper->escapeHtml(__('No link')) ?></option>
+                                    <?php endif; ?>
+                                    <?php foreach ($data['choices'][$key] as $ref => $title): ?>
+                                        <?php $selected = in_array((string)$ref, explode(',', $fields[$key]), true); ?>
+                                        <option value="<?= $escaper->escapeHtmlAttr($ref) ?>"
+                                            <?= $selected ? 'selected' : '' ?>><?= $escaper->escapeHtml($title) ?></option>
+                                    <?php endforeach; ?>
+                                </select>
+                            <?php elseif (str_ends_with($key, '_country')): ?>
+                                <select name="fields[<?= $escaper->escapeHtmlAttr($key) ?>]">
+                                    <option value=""><?= $escaper->escapeHtml(__('Choose country')) ?></option>
+                                    <?php foreach ($data['countries'] as $country): ?>
+                                        <?php $value = $country['value']; ?>
+                                        <option value="<?= $escaper->escapeHtmlAttr($value) ?>"
+                                            <?= $fields[$key] === $value ? 'selected' : '' ?>>
+                                            <?= $escaper->escapeHtml($country['label']) ?>
+                                        </option>
+                                    <?php endforeach; ?>
+                                </select>
+                            <?php elseif ($key === 'warning_mode'): ?>
+                                <select name="fields[warning_mode]">
+                                    <?php foreach ($modes as $value => $title): ?>
+                                        <option value="<?= $escaper->escapeHtmlAttr($value) ?>"
+                                            <?= $fields[$key] === $value ? 'selected' : '' ?>>
+                                            <?= $escaper->escapeHtml($title) ?>
+                                        </option>
+                                    <?php endforeach; ?>
+                                </select>
+                            <?php elseif (in_array($key, $multiline, true)): ?>
+                                <?php $rows = $key === 'items' ? 5 : 3; ?>
+                                <textarea name="fields[<?= $escaper->escapeHtmlAttr($key) ?>]"
+                                    rows="<?= (int)$rows ?>"><?= $escaper->escapeHtml($fields[$key]) ?></textarea>
+                            <?php else: ?>
+                                <input type="text" name="fields[<?= $escaper->escapeHtmlAttr($key) ?>]"
+                                    maxlength="255" value="<?= $escaper->escapeHtmlAttr($fields[$key]) ?>">
+                            <?php endif; ?>
+                        </label>
+                        <?php if ($key === 'languages' && $data['policy']): ?>
+                            <p><?= $escaper->escapeHtml(__('Store requirements · %1', $data['policy'])) ?></p>
+                        <?php endif; ?>
+                        <?php if ($key === 'items'): ?>
+                            <p><?= $escaper->escapeHtml(__(
+                                'Paste up to 250 rows without a header. Quote values containing commas.'
+                            )) ?> <code>LAMP-01,Model 107</code></p>
+                        <?php endif; ?>
+                    <?php endforeach; ?>
+                    <button type="submit" class="action-primary">
+                        <?= $escaper->escapeHtml(__('Save draft and review')) ?>
+                    </button>
+                </form>
+            </details>
+        <?php endif; ?>
+        <?php if ($id): ?>
+            <details>
+                <summary><?= $escaper->escapeHtml(__('Review history · latest 50 decisions')) ?></summary>
+                <?php foreach ($data['history'] as $entry): ?>
+                    <?php $params = ['id' => $id, 'version' => $entry['revision']]; ?>
+                    <p><a href="<?= $escaper->escapeUrl($block->getUrl('*/*/index', $params)) ?>">
+                        #<?= (int)$entry['revision'] ?>
+                        <?= $escaper->escapeHtml($block->actionLabel($entry['action'])) ?>
+                    </a> · <?= $escaper->escapeHtml(__('Admin #%1', $entry['actor_id'])) ?>
+                        · <?= $escaper->escapeHtml($entry['created_at']) ?> UTC
+                    </p>
+                <?php endforeach; ?>
+            </details>
+        <?php endif; ?>
+    <?php endif; ?>
+<?php endif; ?>
+</div>

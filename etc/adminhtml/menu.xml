@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Backend:etc/menu.xsd">
+    <menu>
+        <add id="KramKit_EuProductSafety::view" title="EU Product Safety" translate="title" module="KramKit_EuProductSafety" sortOrder="75" parent="Magento_Catalog::inventory" action="kramkit_safety/profile/index" resource="KramKit_EuProductSafety::view"/>
+        <add id="KramKit_EuProductSafety::queue" title="Safety Coverage" translate="title" module="KramKit_EuProductSafety" sortOrder="76" parent="Magento_Catalog::inventory" action="kramkit_safety/queue/index" resource="KramKit_EuProductSafety::view"/>
+        <add id="KramKit_EuProductSafety::library" title="Safety Library" translate="title" module="KramKit_EuProductSafety" sortOrder="77" parent="Magento_Catalog::inventory" action="kramkit_safety/library/index" resource="KramKit_EuProductSafety::library"/>
+        <add id="KramKit_EuProductSafety::import" title="Safety Imports" translate="title" module="KramKit_EuProductSafety" sortOrder="78" parent="Magento_Catalog::inventory" action="kramkit_safety/import/index" resource="KramKit_EuProductSafety::import"/>
+        <add id="KramKit_EuProductSafety::incidents" title="Safety Incidents" translate="title" module="KramKit_EuProductSafety" sortOrder="79" parent="Magento_Catalog::inventory" action="kramkit_safety/incident/index" resource="KramKit_EuProductSafety::incidents"/>
+        <add id="KramKit_EuProductSafety::monitor" title="Safety Audits" translate="title" module="KramKit_EuProductSafety" sortOrder="80" parent="Magento_Catalog::inventory" action="kramkit_safety/monitor/index" resource="KramKit_EuProductSafety::view"/>
+    </menu>
+</config>

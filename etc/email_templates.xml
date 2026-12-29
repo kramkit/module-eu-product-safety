@@ -1,0 +1,6 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Email:etc/email_templates.xsd">
+    <template id="kramkit_safety_audit_digest" label="Safety Audit Digest" file="audit_digest.html" type="text"
+              module="KramKit_EuProductSafety" area="frontend"/>
+</config>

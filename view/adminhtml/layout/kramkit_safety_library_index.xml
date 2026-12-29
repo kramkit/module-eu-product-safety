@@ -1,0 +1,13 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <head>
+        <css src="KramKit_EuProductSafety::css/library.css"/>
+    </head>
+    <body>
+        <referenceContainer name="content">
+            <block class="KramKit\EuProductSafety\Block\Adminhtml\Library" name="kramkit.safety.library" template="KramKit_EuProductSafety::library.phtml">
+                <block class="Magento\Backend\Block\Template" name="kramkit.safety.library.impact" as="impact" template="KramKit_EuProductSafety::library-impact.phtml"/>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

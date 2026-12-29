@@ -1,0 +1,266 @@
+<?php
+/** @var \KramKit\EuProductSafety\Block\Adminhtml\Library $block */
+/** @var \Magento\Framework\Escaper $escaper */
+use KramKit\EuProductSafety\Model\Library\Input;
+use KramKit\EuProductSafety\Model\Library\Library;
+
+$data = $block->dataForPage();
+$kind = $data['kind'];
+$document = $kind === 'document';
+$types = $block->types();
+$newLabel = match ($kind) {
+    'manufacturer' => __('New manufacturer'),
+    'responsible' => __('New EU responsible person'),
+    'document' => __('New safety document'),
+};
+?>
+<div class="kk-library">
+    <nav class="kk-library-actions" aria-label="<?= $escaper->escapeHtmlAttr(__('Library entry types')) ?>">
+        <?php foreach ($types as $type => $label): ?>
+            <a class="<?= $type === $kind ? 'action-primary' : 'action-secondary' ?>"
+               href="<?= $escaper->escapeUrl($block->getUrl('*/*/index', ['kind' => $type])) ?>"
+               <?= $type === $kind ? 'aria-current="page"' : '' ?>>
+                <?= $escaper->escapeHtml($label) ?>
+            </a>
+        <?php endforeach; ?>
+    </nav>
+    <?php if (isset($data['error'])): ?>
+        <p class="message message-error"><?= $escaper->escapeHtml($data['error']) ?></p>
+    <?php elseif (isset($data['rows'])): ?>
+        <p><a class="action-secondary"
+              href="<?= $escaper->escapeUrl($block->getUrl('*/*/index', ['kind' => $kind, 'new' => 1])) ?>">
+            <?= $escaper->escapeHtml($newLabel) ?>
+        </a></p>
+        <table class="data-grid">
+            <thead><tr>
+                <?php foreach ([__('Library entry'), __('Latest version'), __('Status'), __('Saved (UTC)')] as $label): ?>
+                    <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml($label) ?></th>
+                <?php endforeach; ?>
+            </tr></thead>
+            <tbody>
+            <?php foreach (array_slice($data['rows'], 0, Library::PAGE_SIZE) as $row): ?>
+                <tr>
+                    <td><a href="<?= $escaper->escapeUrl($block->getUrl('*/*/index', ['id' => $row['version_id']])) ?>">
+                        <?= $escaper->escapeHtml($row['label']) ?>
+                    </a></td>
+                    <td><?= (int)$row['version'] ?></td>
+                    <td><?= $escaper->escapeHtml($block->statusLabel($row['status'])) ?></td>
+                    <td><?= $escaper->escapeHtml($row['created_at']) ?></td>
+                </tr>
+            <?php endforeach; ?>
+            <?php if (!$data['rows']): ?>
+                <tr><td colspan="4"><?= $escaper->escapeHtml(__('There are no entries on this page.')) ?></td></tr>
+            <?php endif; ?>
+            </tbody>
+        </table>
+        <nav class="kk-library-actions" aria-label="<?= $escaper->escapeHtmlAttr(__('Library pages')) ?>">
+            <?php if ($data['page'] > 1): ?>
+                <a href="<?= $escaper->escapeUrl($block->getUrl('*/*/index', ['kind' => $kind, 'p' => $data['page'] - 1])) ?>">
+                    <?= $escaper->escapeHtml(__('Previous')) ?>
+                </a>
+            <?php endif; ?>
+            <?php if (count($data['rows']) > Library::PAGE_SIZE): ?>
+                <a href="<?= $escaper->escapeUrl($block->getUrl('*/*/index', ['kind' => $kind, 'p' => $data['page'] + 1])) ?>">
+                    <?= $escaper->escapeHtml(__('Next')) ?>
+                </a>
+            <?php endif; ?>
+        </nav>
+    <?php else: ?>
+        <?php
+        $row = $data['version'];
+        $id = (int)($row['version_id'] ?? 0);
+        $itemId = (int)($row['item_id'] ?? 0);
+        $version = (int)($row['version'] ?? 0);
+        $latest = $id === 0 || $version === (int)$row['latest_version'];
+        $fields = $data['retry'] ?? (($row['payload'] ?? []) + ($row ?? []));
+        $updateUrl = $escaper->escapeUrl($block->getUrl('*/*/update'));
+        $formKey = $block->getBlockHtml('formkey');
+        ?>
+        <?php if ($id): ?>
+            <section>
+                <h2><?= $escaper->escapeHtml(__('%1 · version %2', $row['label'], $row['version'])) ?></h2>
+                <dl>
+                    <dt><?= $escaper->escapeHtml(__('Version ID')) ?></dt><dd><?= (int)$id ?></dd>
+                    <dt><?= $escaper->escapeHtml(__('Status')) ?></dt>
+                    <dd><?= $escaper->escapeHtml($block->statusLabel($row['status'])) ?></dd>
+                    <dt><?= $escaper->escapeHtml(__('Evidence reference')) ?></dt>
+                    <dd><?= $escaper->escapeHtml($row['payload']['source']) ?></dd>
+                    <dt><?= $escaper->escapeHtml(__('Saved (UTC)')) ?></dt>
+                    <dd><?= $escaper->escapeHtml(__('%1 by admin #%2', $row['created_at'], $row['actor_id'])) ?></dd>
+                    <?php if ($document): ?>
+                        <dt><?= $escaper->escapeHtml(__('Store view')) ?></dt>
+                        <dd><?= $escaper->escapeHtml($data['stores'][$row['store_id']] ?? __('Store #%1', $row['store_id'])) ?></dd>
+                        <dt><?= $escaper->escapeHtml(__('Pinned locale')) ?></dt>
+                        <dd><?= $escaper->escapeHtml($row['locale']) ?></dd>
+                        <dt><?= $escaper->escapeHtml(__('Access policy')) ?></dt>
+                        <dd><?= $escaper->escapeHtml($block->policyLabel($row['policy'])) ?></dd>
+                        <dt><?= $escaper->escapeHtml(__('Document URL')) ?></dt>
+                        <dd>
+                            <?php if (Input::isDocumentUrl($row['payload']['url'])): ?>
+                                <a href="<?= $escaper->escapeUrl($row['payload']['url']) ?>"
+                                   target="_blank" rel="noopener noreferrer"><?= $escaper->escapeHtml($row['payload']['url']) ?></a>
+                            <?php else: ?>
+                                <?= $escaper->escapeHtml(__('Invalid URL')) ?>
+                            <?php endif; ?>
+                        </dd>
+                        <?php if ($row['approved_at']): ?>
+                            <dt><?= $escaper->escapeHtml(__('Approved (UTC)')) ?></dt>
+                            <dd><?= $escaper->escapeHtml(__('%1 by admin #%2', $row['approved_at'], $row['approved_by'])) ?></dd>
+                        <?php endif; ?>
+                        <?php if ($row['revoked_at']): ?>
+                            <dt><?= $escaper->escapeHtml(__('Revoked (UTC)')) ?></dt>
+                            <dd><?= $escaper->escapeHtml(__('%1 by admin #%2', $row['revoked_at'], $row['revoked_by'])) ?></dd>
+                            <dt><?= $escaper->escapeHtml(__('Revocation reason')) ?></dt>
+                            <dd><?= $escaper->escapeHtml($row['revocation_reason']) ?></dd>
+                        <?php endif; ?>
+                    <?php else: ?>
+                        <?php foreach (['name' => __('Contact name'), 'address' => __('Postal address'),
+                            'country' => __('Country'), 'email' => __('Email address')] as $key => $label): ?>
+                            <dt><?= $escaper->escapeHtml($label) ?></dt>
+                            <dd><?= $escaper->escapeHtml($row['payload'][$key]) ?></dd>
+                        <?php endforeach; ?>
+                    <?php endif; ?>
+                </dl>
+            </section>
+        <?php endif; ?>
+
+        <?php if ($id && $document && in_array($row['status'], ['pending', 'approved'], true)): ?>
+            <?php $approve = $row['status'] === 'pending'; ?>
+            <section>
+                <form method="post" action="<?= /* @noEscape */ $updateUrl ?>" class="kk-library-form">
+                    <?= /* @noEscape */ $formKey ?>
+                    <input type="hidden" name="id" value="<?= (int)$id ?>">
+                    <input type="hidden" name="decision" value="<?= $approve ? 'approve' : 'revoke' ?>">
+                    <?php if (!$approve): ?>
+                        <label for="kk-revoke-reason"><?= $escaper->escapeHtml(__('Revocation reason')) ?></label>
+                        <input id="kk-revoke-reason" name="reason" type="text" maxlength="255" required>
+                    <?php endif; ?>
+                    <label class="kk-library-confirm">
+                        <input type="checkbox" name="confirm" value="1" required>
+                        <?= $escaper->escapeHtml($approve
+                            ? __('I verified the document, language, store view, and access policy.')
+                            : __('Stop serving this version to shoppers, including on published offers.')) ?>
+                    </label>
+                    <button type="submit" class="action-secondary">
+                        <?= $escaper->escapeHtml($approve ? __('Approve document version') : __('Revoke document version')) ?>
+                    </button>
+                </form>
+            </section>
+        <?php endif; ?>
+
+        <?php if ($latest): ?>
+            <details <?= !$id || $data['retry'] ? 'open' : '' ?>>
+                <summary><?= $escaper->escapeHtml($id ? __('Add version') : $newLabel) ?></summary>
+                <?php if ($id): ?>
+                    <p><?= $escaper->escapeHtml(__('Existing profiles keep their pinned versions until you stage and publish an update.')) ?></p>
+                <?php endif; ?>
+                <form method="post" action="<?= /* @noEscape */ $updateUrl ?>" class="kk-library-form">
+                    <?= /* @noEscape */ $formKey ?>
+                    <input type="hidden" name="decision" value="save">
+                    <input type="hidden" name="kind" value="<?= $escaper->escapeHtmlAttr($kind) ?>">
+                    <input type="hidden" name="id" value="<?= (int)$id ?>">
+                    <input type="hidden" name="item_id" value="<?= (int)$itemId ?>">
+                    <input type="hidden" name="version" value="<?= (int)$version ?>">
+                    <label for="kk-library-label"><?= $escaper->escapeHtml($document ? __('Document label') : __('Internal label')) ?></label>
+                    <input id="kk-library-label" name="fields[label]" type="text" maxlength="255" required
+                           value="<?= $escaper->escapeHtmlAttr($fields['label'] ?? '') ?>">
+
+                    <?php if ($document): ?>
+                        <label for="kk-library-url"><?= $escaper->escapeHtml(__('Version-specific HTTPS URL')) ?></label>
+                        <input id="kk-library-url" name="fields[url]" type="url" maxlength="2048" required
+                               aria-describedby="kk-library-url-hint"
+                               value="<?= $escaper->escapeHtmlAttr($fields['url'] ?? '') ?>">
+                        <div id="kk-library-url-hint"><?= $escaper->escapeHtml(__('Use a durable URL without credentials, query parameters, or fragments.')) ?></div>
+                        <label for="kk-library-store"><?= $escaper->escapeHtml(__('Store view and locale')) ?></label>
+                        <select id="kk-library-store" name="fields[store_id]" required>
+                            <option value=""><?= $escaper->escapeHtml(__('Choose a store view')) ?></option>
+                            <?php foreach ($data['stores'] as $storeId => $label): ?>
+                                <option value="<?= (int)$storeId ?>" <?= (int)($fields['store_id'] ?? 0) === $storeId ? 'selected' : '' ?>>
+                                    <?= $escaper->escapeHtml($label) ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                        <label for="kk-library-policy"><?= $escaper->escapeHtml(__('Access policy')) ?></label>
+                        <select id="kk-library-policy" name="fields[policy]" required>
+                            <option value="staff"><?= $escaper->escapeHtml(__('Staff only')) ?></option>
+                            <option value="public" <?= ($fields['policy'] ?? '') === 'public' ? 'selected' : '' ?>>
+                                <?= $escaper->escapeHtml(__('Storefront after approval and publication')) ?>
+                            </option>
+                        </select>
+                    <?php else: ?>
+                        <label for="kk-library-name"><?= $escaper->escapeHtml(__('Contact name')) ?></label>
+                        <input id="kk-library-name" name="fields[name]" type="text" maxlength="255" required
+                               value="<?= $escaper->escapeHtmlAttr($fields['name'] ?? '') ?>">
+                        <label for="kk-library-address"><?= $escaper->escapeHtml(__('Postal address')) ?></label>
+                        <textarea id="kk-library-address" name="fields[address]" maxlength="4000" rows="4"
+                                  required><?= $escaper->escapeHtml($fields['address'] ?? '') ?></textarea>
+                        <label for="kk-library-country"><?= $escaper->escapeHtml(__('Country of establishment')) ?></label>
+                        <select id="kk-library-country" name="fields[country]" required>
+                            <option value=""><?= $escaper->escapeHtml(__('Choose a country')) ?></option>
+                            <?php foreach ($data['countries'] as $country): ?>
+                                <option value="<?= $escaper->escapeHtmlAttr($country['value']) ?>"
+                                    <?= ($fields['country'] ?? '') === $country['value'] ? 'selected' : '' ?>>
+                                    <?= $escaper->escapeHtml($country['label']) ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                        <label for="kk-library-email"><?= $escaper->escapeHtml(__('Email address')) ?></label>
+                        <input id="kk-library-email" name="fields[email]" type="text" inputmode="email"
+                               maxlength="255" required value="<?= $escaper->escapeHtmlAttr($fields['email'] ?? '') ?>">
+                    <?php endif; ?>
+                    <label for="kk-library-source"><?= $escaper->escapeHtml(__('Evidence reference')) ?></label>
+                    <input id="kk-library-source" name="fields[source]" type="text" maxlength="255" required
+                           value="<?= $escaper->escapeHtmlAttr($fields['source'] ?? '') ?>">
+                    <p class="kk-library-actions">
+                        <button class="action-primary" type="submit"><?= $escaper->escapeHtml(__('Save version')) ?></button>
+                    </p>
+                </form>
+            </details>
+        <?php else: ?>
+            <p><a href="#kk-library-history">
+                <?= $escaper->escapeHtml(__('Version history')) ?>
+            </a></p>
+        <?php endif; ?>
+
+        <?php if ($data['impact']): ?>
+            <?= /* @noEscape */ $block->getChildBlock('impact')->setData('page_data', $data)->toHtml() ?>
+        <?php endif; ?>
+
+        <?php if ($id): ?>
+            <section id="kk-library-history">
+                <h2><?= $escaper->escapeHtml(__('Version history')) ?></h2>
+                <table class="data-grid">
+                    <thead><tr>
+                        <?php foreach ([__('Version'), __('Label'), __('Status'), __('Saved (UTC)')] as $label): ?>
+                            <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml($label) ?></th>
+                        <?php endforeach; ?>
+                    </tr></thead>
+                    <tbody>
+                    <?php foreach (array_slice($data['history'], 0, Library::PAGE_SIZE) as $history): ?>
+                        <tr>
+                            <td><a href="<?= $escaper->escapeUrl($block->getUrl('*/*/index', ['id' => $history['version_id']])) ?>">
+                                <?= (int)$history['version'] ?>
+                            </a></td>
+                            <td><?= $escaper->escapeHtml($history['label']) ?></td>
+                            <td><?= $escaper->escapeHtml($block->statusLabel($history['status'])) ?></td>
+                            <td><?= $escaper->escapeHtml($history['created_at']) ?></td>
+                        </tr>
+                    <?php endforeach; ?>
+                    </tbody>
+                </table>
+                <nav class="kk-library-actions" aria-label="<?= $escaper->escapeHtmlAttr(__('Version history pages')) ?>">
+                    <?php if ($data['page'] > 1): ?>
+                        <a href="<?= $escaper->escapeUrl($block->getUrl('*/*/index', ['id' => $id, 'p' => $data['page'] - 1])) ?>">
+                            <?= $escaper->escapeHtml(__('Previous')) ?>
+                        </a>
+                    <?php endif; ?>
+                    <?php if (count($data['history']) > Library::PAGE_SIZE): ?>
+                        <a href="<?= $escaper->escapeUrl($block->getUrl('*/*/index', ['id' => $id, 'p' => $data['page'] + 1])) ?>">
+                            <?= $escaper->escapeHtml(__('Next')) ?>
+                        </a>
+                    <?php endif; ?>
+                </nav>
+            </section>
+        <?php endif; ?>
+    <?php endif; ?>
+</div>

@@ -1,0 +1,216 @@
+<?php
+/** @var \KramKit\EuProductSafety\Block\Adminhtml\ImportWorkspace $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$data = $block->dataForPage();
+?>
+<div class="kk-safety-import">
+    <p>
+        <a href="<?= $escaper->escapeUrl($block->getUrl('kramkit_safety/profile/index')) ?>">
+            <?= $escaper->escapeHtml(__('Safety profiles')) ?>
+        </a>
+        <?php if (!isset($data['library'])): ?>
+            · <a href="<?= $escaper->escapeUrl($block->getUrl('*/*/index', ['rule_sets' => 1])) ?>">
+                <?= $escaper->escapeHtml(__('Assignment rule sets')) ?>
+            </a>
+        <?php endif; ?>
+        <?php if (!isset($data['recent'])): ?>
+            · <a href="<?= $escaper->escapeUrl($block->getUrl('*/*/index')) ?>"><?= $escaper->escapeHtml(__('Recent imports')) ?></a>
+        <?php endif; ?>
+    </p>
+    <?php if (isset($data['error'])): ?>
+        <div class="message message-error"><?= $escaper->escapeHtml($data['error']) ?></div>
+    <?php elseif (isset($data['library'])): ?>
+        <?= /* @noEscape */ $block->getChildBlock('rule_sets')->setData('workspace', $data)->toHtml() ?>
+    <?php elseif (isset($data['recent'])): ?>
+        <?php if ($block->canEdit()): ?>
+            <?= /* @noEscape */ $block->getChildBlock('builder')->setData('choices', $data)->toHtml() ?>
+        <?php endif; ?>
+        <h2><?= $escaper->escapeHtml(__('Recent imports')) ?></h2>
+        <table class="data-grid">
+            <thead><tr>
+                <?php foreach ([__('Job'), __('Store view'), __('State'), __('Rows'), __('Created (UTC)')] as $title): ?>
+                    <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml($title) ?></th>
+                <?php endforeach; ?>
+            </tr></thead>
+            <tbody>
+                <?php foreach ($data['recent'] as $job): ?>
+                    <tr>
+                        <td><a href="<?= $escaper->escapeUrl($block->getUrl('*/*/index', ['id' => $job['job_id']])) ?>">#<?= (int)$job['job_id'] ?></a></td>
+                        <td><?= $escaper->escapeHtml($data['stores'][$job['store_id']]['label'] ?? '') ?></td>
+                        <td><?= $escaper->escapeHtml($block->statusLabel($job['status'])) ?></td>
+                        <td><?= (int)$job['row_count'] ?></td>
+                        <td><?= $escaper->escapeHtml($job['created_at']) ?></td>
+                    </tr>
+                <?php endforeach; ?>
+                <?php if (!$data['recent']): ?>
+                    <tr><td colspan="5"><?= $escaper->escapeHtml(__('No import jobs yet.')) ?></td></tr>
+                <?php endif; ?>
+            </tbody>
+        </table>
+    <?php else: ?>
+        <?php
+        $job = $data['job'];
+        $id = (int)$job['job_id'];
+        $settings = $job['settings'];
+        $isPreview = $job['status'] === 'preview';
+        $canProcess = in_array($job['status'], ['preview', 'ready', 'verifying', 'staging'], true) && $block->canEdit();
+        $pageParams = ['id' => $id, 'show' => $data['show']];
+        ?>
+        <h2><?= $escaper->escapeHtml(__('Import #%1', $id)) ?></h2>
+        <p><?= $escaper->escapeHtml(__('%1 · %2 · %3', $block->statusLabel($job['status']), $settings['store_code'], $settings['locale'])) ?></p>
+        <?php if (isset($settings['rule_set'])): ?>
+            <p><a href="<?= $escaper->escapeUrl($block->getUrl('*/*/index', [
+                'rule_set' => $settings['rule_set']['set_id'], 'revision' => $settings['rule_set']['revision'],
+            ])) ?>"><?= $escaper->escapeHtml(__(
+                'Assignment rule set %1 · Revision %2',
+                $settings['rule_set']['name'],
+                $settings['rule_set']['revision']
+            )) ?></a></p>
+        <?php endif; ?>
+        <ul class="kk-import-summary">
+            <li><?= $escaper->escapeHtml(__('Previewed %1 of %2 rows', max(0, (int)$job['preview_cursor'] - 1), $job['row_count'])) ?></li>
+            <li><?= $escaper->escapeHtml(__('%1 overlaps', $data['overlaps'])) ?></li>
+            <li><?= $escaper->escapeHtml(__('%1 publications kept', $job['preserved'])) ?></li>
+            <li><?= $escaper->escapeHtml(__('%1 rows with issues', $job['issues'])) ?></li>
+            <li><?= $escaper->escapeHtml(__('%1 rows staged across %2 drafts', $job['staged_rows'], $job['drafts'])) ?></li>
+        </ul>
+        <?php if ($canProcess): ?>
+            <form action="<?= $escaper->escapeUrl($block->getUrl('*/*/process')) ?>" method="post"
+                  data-mage-init='{"KramKit_EuProductSafety/js/import-runner":{}}'>
+                <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+                <input type="hidden" name="phase" value="<?= $isPreview ? 'preview' : 'stage' ?>"/>
+                <input type="hidden" name="id" value="<?= (int)$id ?>"/>
+                <?php if (!$isPreview): ?>
+                    <p>
+                        <label>
+                            <input name="confirm" value="1" type="checkbox" required/>
+                            <?= $escaper->escapeHtml(__('I have reviewed the row assignments and want to create safety drafts.')) ?>
+                        </label>
+                    </p>
+                <?php endif; ?>
+                <button type="submit" class="action-primary" data-import-run>
+                    <?= $escaper->escapeHtml($isPreview ? __('Continue preview') : __('Stage drafts')) ?>
+                </button>
+                <button type="button" data-import-stop hidden><?= $escaper->escapeHtml(__('Pause after this batch')) ?></button>
+                <p data-import-progress role="status" aria-live="polite"></p>
+            </form>
+        <?php elseif ($job['status'] === 'blocked' && !$job['staged_rows'] && $block->canEdit()): ?>
+            <form action="<?= $escaper->escapeUrl($block->getUrl('*/*/process')) ?>" method="post">
+                <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+                <input type="hidden" name="phase" value="retry"/>
+                <input type="hidden" name="id" value="<?= (int)$id ?>"/>
+                <button type="submit"><?= $escaper->escapeHtml(__('Restart preview')) ?></button>
+            </form>
+        <?php endif; ?>
+        <?php if ($block->canEdit()): ?>
+            <p><a href="<?= $escaper->escapeUrl($block->getUrl('*/*/index', ['copy' => $id])) ?>">
+                <?= $escaper->escapeHtml(__('Reuse these rules in a new preview')) ?>
+            </a></p>
+        <?php endif; ?>
+        <details>
+            <summary><?= $escaper->escapeHtml(__('Column mapping and rule sources')) ?></summary>
+            <p><?= $escaper->escapeHtml(__('SKU column %1 · Identifier column %2', $settings['columns']['sku'], $settings['columns']['identifier'])) ?></p>
+            <ol>
+                <?php foreach ($settings['rules'] as $rule): ?>
+                    <li>
+                        <?= $escaper->escapeHtml(__('%1 · Priority %2 · Source %3',
+                            $block->describe($rule), $rule['priority'], $rule['source'])) ?>
+                        · <a href="<?= $escaper->escapeUrl($block->getUrl('kramkit_safety/profile/index', [
+                            'id' => $rule['profile_id'], 'version' => $rule['revision'],
+                        ])) ?>"><?= $escaper->escapeHtml(__('Template #%1 revision %2', $rule['profile_id'], $rule['revision'])) ?></a>
+                    </li>
+                <?php endforeach; ?>
+            </ol>
+        </details>
+        <?php if ($data['can_save_rules']): ?>
+            <details>
+                <summary><?= $escaper->escapeHtml(__('Save or update an assignment rule set')) ?></summary>
+                <form class="kk-import-rule-action"
+                      action="<?= $escaper->escapeUrl($block->getUrl('*/*/saverules')) ?>" method="post">
+                    <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+                    <input type="hidden" name="job_id" value="<?= (int)$id ?>">
+                    <label><?= $escaper->escapeHtml(__('New rule set name')) ?>
+                        <input name="name" maxlength="120" required>
+                    </label>
+                    <label><?= $escaper->escapeHtml(__('Revision comment')) ?>
+                        <input name="comment" maxlength="500" required>
+                    </label>
+                    <button type="submit"><?= $escaper->escapeHtml(__('Save as a new rule set')) ?></button>
+                </form>
+                <p><a href="<?= $escaper->escapeUrl($block->getUrl('*/*/index', [
+                    'rule_sets' => 1, 'candidate' => $id,
+                ])) ?>"><?= $escaper->escapeHtml(__('Review changes for an existing rule set')) ?></a></p>
+            </details>
+        <?php endif; ?>
+        <h2><?= $escaper->escapeHtml(__('Row assignments')) ?></h2>
+        <div class="kk-import-actions">
+            <a href="<?= $escaper->escapeUrl($block->getUrl('*/*/issues', ['id' => $id])) ?>"><?= $escaper->escapeHtml(__('Download issues CSV')) ?></a>
+            <?php foreach (['all' => __('All rows'), 'overlaps' => __('Overlaps'), 'issues' => __('Issues'),
+                'preserved' => __('Kept publications'), 'assigned' => __('Assigned')] as $filter => $title): ?>
+                <a href="<?= $escaper->escapeUrl($block->getUrl('*/*/index', ['id' => $id, 'show' => $filter])) ?>"
+                   aria-current="<?= $filter === $data['show'] ? 'page' : 'false' ?>">
+                    <?= $escaper->escapeHtml($title) ?>
+                </a>
+            <?php endforeach; ?>
+        </div>
+        <div class="kk-import-table">
+            <table class="data-grid">
+                <thead><tr>
+                    <?php foreach ([__('Row'), __('SKU'), __('Identifier'), __('Decision and matching rules'), __('Issue'), __('Draft')] as $title): ?>
+                        <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml($title) ?></th>
+                    <?php endforeach; ?>
+                </tr></thead>
+                <tbody>
+                    <?php foreach ($data['rows'] as $row): ?>
+                        <tr>
+                            <td><?= (int)$row['row_number'] ?></td>
+                            <td><?= $escaper->escapeHtml($row['sku']) ?></td>
+                            <td><?= $escaper->escapeHtml($row['identifier']) ?></td>
+                            <td>
+                                <?php if ($row['preserved_profile_id']): ?>
+                                    <a href="<?= $escaper->escapeUrl($block->getUrl('kramkit_safety/profile/index', [
+                                        'id' => $row['preserved_profile_id'],
+                                    ])) ?>"><?= $escaper->escapeHtml(__('Kept profile #%1', $row['preserved_profile_id'])) ?></a>
+                                <?php elseif ($row['rule_position'] !== null): ?>
+                                    #<?= (int)$row['rule_position'] + 1 ?>
+                                    <?= $escaper->escapeHtml($settings['rules'][(int)$row['rule_position']]['source']) ?>
+                                <?php endif; ?>
+                                <?php $trace = $block->trace($row); ?>
+                                <?php if ($trace): ?>
+                                    <details class="kk-trace">
+                                        <summary><?= $escaper->escapeHtml(__('Matching rules (%1)', count($trace))) ?></summary>
+                                        <?php foreach ($trace as [$position, $mask]): ?>
+                                            <?php $rule = $settings['rules'][$position]; ?>
+                                            <div><?= $escaper->escapeHtml(__('#%1 · Priority %2 · %3 · %4',
+                                                $position + 1, $rule['priority'], $rule['source'],
+                                                $block->describe($rule, $mask))) ?></div>
+                                        <?php endforeach; ?>
+                                    </details>
+                                <?php endif; ?>
+                            </td>
+                            <td><?= $escaper->escapeHtml($row['issue'] ?? '') ?></td>
+                            <td>
+                                <?php if ($row['profile_id'] !== null): ?>
+                                    <a href="<?= $escaper->escapeUrl($block->getUrl('kramkit_safety/profile/index', ['id' => $row['profile_id']])) ?>">
+                                        #<?= (int)$row['profile_id'] ?>
+                                    </a>
+                                <?php endif; ?>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                    <?php if (!$data['rows']): ?>
+                        <tr><td colspan="6"><?= $escaper->escapeHtml(__('No rows to display.')) ?></td></tr>
+                    <?php endif; ?>
+                </tbody>
+            </table>
+        </div>
+        <div class="kk-import-actions">
+            <?php if ($data['page'] > 1): ?>
+                <a href="<?= $escaper->escapeUrl($block->getUrl('*/*/index', $pageParams + ['p' => $data['page'] - 1])) ?>"><?= $escaper->escapeHtml(__('Previous')) ?></a>
+            <?php endif; ?>
+            <?php if ($data['next']): ?>
+                <a href="<?= $escaper->escapeUrl($block->getUrl('*/*/index', $pageParams + ['p' => $data['page'] + 1])) ?>"><?= $escaper->escapeHtml(__('Next')) ?></a>
+            <?php endif; ?>
+        </div>
+    <?php endif; ?>
+</div>

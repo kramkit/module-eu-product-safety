@@ -1,0 +1,322 @@
+{
+    "kramkit_safety_profile": {
+        "column": {
+            "profile_id": true,
+            "store_id": true,
+            "label": true,
+            "revision": true,
+            "live_revision": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "KRAMKIT_SAFETY_PROFILE_STORE_ID_STORE_STORE_ID": true
+        }
+    },
+    "kramkit_safety_revision": {
+        "column": {
+            "profile_id": true,
+            "revision": true,
+            "action": true,
+            "actor_id": true,
+            "created_at": true,
+            "snapshot": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "FK_60E6CBA9E3E0F06F9A041DBFC74463D5": true
+        }
+    },
+    "kramkit_safety_offer": {
+        "column": {
+            "store_id": true,
+            "product_id": true,
+            "profile_id": true,
+            "revision": true,
+            "content": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "FK_ED713AD7F8B7B4ACAFA58AD03D730B78": true,
+            "KRAMKIT_SAFETY_OFFER_PRODUCT_ID_CATALOG_PRODUCT_ENTITY_ENTITY_ID": true
+        }
+    },
+    "kramkit_safety_import_job": {
+        "column": {
+            "job_id": true,
+            "fingerprint": true,
+            "store_id": true,
+            "actor_id": true,
+            "created_at": true,
+            "status": true,
+            "preview_cursor": true,
+            "row_count": true,
+            "settings": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "KRAMKIT_SAFETY_IMPORT_JOB_FINGERPRINT": true,
+            "KRAMKIT_SAFETY_IMPORT_JOB_STORE_ID_STORE_STORE_ID": true
+        }
+    },
+    "kramkit_safety_import_row": {
+        "column": {
+            "job_id": true,
+            "row_number": true,
+            "sku": true,
+            "identifier": true,
+            "sku_key": true,
+            "issue": true,
+            "rule_position": true,
+            "match_trace": true,
+            "signature": true,
+            "profile_id": true,
+            "preserved_profile_id": true
+        },
+        "index": {
+            "KRAMKIT_SAFETY_IMPORT_ROW_JOB_ID_SKU_KEY": true,
+            "KRAMKIT_SAFETY_IMPORT_ROW_JOB_ID_PROFILE_ID_ROW_NUMBER": true,
+            "IDX_4F6B114B3F33D966CF41B1AC9EDD491B": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "FK_037F4B4F8B5C7B6D72B565AF45AAD212": true
+        }
+    },
+    "kramkit_safety_import_rule_set": {
+        "column": {
+            "set_id": true,
+            "store_id": true,
+            "name": true,
+            "owner_id": true,
+            "head_revision": true,
+            "created_at": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "KRAMKIT_SAFETY_IMPORT_RULE_SET_STORE_ID_NAME": true
+        }
+    },
+    "kramkit_safety_import_rule_revision": {
+        "column": {
+            "set_id": true,
+            "revision": true,
+            "author_id": true,
+            "created_at": true,
+            "comment": true,
+            "definition": true,
+            "source_job_id": true,
+            "restored_from": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "FK_A7A66080A19CB4CBC1C91064C0D53991": true
+        }
+    },
+    "kramkit_safety_library_item": {
+        "column": {
+            "item_id": true,
+            "kind": true,
+            "latest_version": true
+        },
+        "index": {
+            "KRAMKIT_SAFETY_LIBRARY_ITEM_KIND_ITEM_ID": true
+        },
+        "constraint": {
+            "PRIMARY": true
+        }
+    },
+    "kramkit_safety_library_version": {
+        "column": {
+            "version_id": true,
+            "item_id": true,
+            "version": true,
+            "label": true,
+            "payload": true,
+            "store_id": true,
+            "locale": true,
+            "policy": true,
+            "status": true,
+            "actor_id": true,
+            "created_at": true,
+            "approved_by": true,
+            "approved_at": true,
+            "revoked_by": true,
+            "revoked_at": true,
+            "revocation_reason": true
+        },
+        "index": {
+            "KRAMKIT_SAFETY_LIBRARY_VERSION_STORE_ID_LOCALE_STATUS": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "KRAMKIT_SAFETY_LIBRARY_VERSION_ITEM_ID_VERSION": true,
+            "FK_84BDC907FFEDD87958C7C116EF65DA68": true
+        }
+    },
+    "kramkit_safety_library_profile_ref": {
+        "column": {
+            "profile_id": true,
+            "revision": true,
+            "version_id": true,
+            "kind": true
+        },
+        "index": {
+            "KRAMKIT_SAFETY_LIBRARY_PROFILE_REF_VERSION_ID_KIND": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "FK_FD24919778BA438F6F2C45FA18A71D1E": true
+        }
+    },
+    "kramkit_safety_case": {
+        "column": {
+            "case_id": true,
+            "store_id": true,
+            "title": true,
+            "mode": true,
+            "status": true,
+            "revision": true,
+            "from_date": true,
+            "to_date": true,
+            "scope": true
+        },
+        "constraint": {
+            "PRIMARY": true
+        }
+    },
+    "kramkit_safety_case_event": {
+        "column": {
+            "case_id": true,
+            "revision": true,
+            "action": true,
+            "actor_id": true,
+            "created_at": true,
+            "detail": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "KRAMKIT_SAFETY_CASE_EVENT_CASE_ID_KRAMKIT_SAFETY_CASE_CASE_ID": true
+        }
+    },
+    "kramkit_safety_case_evidence": {
+        "column": {
+            "evidence_id": true,
+            "case_id": true,
+            "kind": true,
+            "reference": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "KRAMKIT_SAFETY_CASE_EVIDENCE_CASE_ID_KIND_REFERENCE": true,
+            "KRAMKIT_SAFETY_CASE_EVIDENCE_CASE_ID_KRAMKIT_SAFETY_CASE_CASE_ID": true
+        }
+    },
+    "kramkit_safety_case_item": {
+        "column": {
+            "case_id": true,
+            "item_id": true,
+            "order_id": true,
+            "product_id": true,
+            "sku": true,
+            "evidence_id": true,
+            "decision": true,
+            "affected_qty": true,
+            "lots": true,
+            "remedy": true,
+            "remedy_type": true,
+            "remedy_evidence_id": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "KRAMKIT_SAFETY_CASE_ITEM_CASE_ID_KRAMKIT_SAFETY_CASE_CASE_ID": true
+        }
+    },
+    "kramkit_safety_case_notice": {
+        "column": {
+            "case_id": true,
+            "locale": true,
+            "author_id": true,
+            "approval_revision": true,
+            "image_evidence_id": true,
+            "content": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "KRAMKIT_SAFETY_CASE_NOTICE_CASE_ID_KRAMKIT_SAFETY_CASE_CASE_ID": true
+        }
+    },
+    "kramkit_safety_exception": {
+        "column": {
+            "store_id": true,
+            "product_id": true,
+            "sku": true,
+            "actor_id": true,
+            "revision": true,
+            "until_date": true,
+            "reason": true,
+            "updated_at": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "KRAMKIT_SAFETY_EXCEPTION_STORE_ID_STORE_STORE_ID": true,
+            "KRAMKIT_SAFETY_EXCEPTION_PRD_ID_CAT_PRD_ENTT_ENTT_ID": true
+        }
+    },
+    "kramkit_safety_run": {
+        "column": {
+            "run_id": true,
+            "store_id": true,
+            "active_store": true,
+            "baseline_id": true,
+            "actor_id": true,
+            "origin": true,
+            "phase": true,
+            "cursor_id": true,
+            "ceiling": true,
+            "context": true,
+            "summary": true,
+            "started_at": true,
+            "ended_at": true,
+            "digest_status": true,
+            "digest_authorization": true,
+            "digest_attempts": true,
+            "digest_due_at": true,
+            "digest_updated_at": true,
+            "digest_reason": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "KRAMKIT_SAFETY_RUN_ACTIVE_STORE": true,
+            "KRAMKIT_SAFETY_RUN_STORE_ID_STORE_STORE_ID": true
+        },
+        "index": {
+            "KRAMKIT_SAFETY_RUN_STORE_ID_PHASE_RUN_ID": true,
+            "KRAMKIT_SAFETY_RUN_STORE_ID_DIGEST_STATUS_DIGEST_DUE_AT": true
+        }
+    },
+    "kramkit_safety_result": {
+        "column": {
+            "run_id": true,
+            "product_id": true,
+            "sku": true,
+            "prior_sku": true,
+            "outcome": true,
+            "transition": true,
+            "issues": true,
+            "prior_issues": true,
+            "components": true,
+            "profile_id": true,
+            "revision": true,
+            "until_date": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "KRAMKIT_SAFETY_RESULT_RUN_ID_KRAMKIT_SAFETY_RUN_RUN_ID": true
+        },
+        "index": {
+            "KRAMKIT_SAFETY_RESULT_RUN_ID_TRANSITION_PRODUCT_ID": true,
+            "KRAMKIT_SAFETY_RESULT_RUN_ID_OUTCOME_PRODUCT_ID": true,
+            "KRAMKIT_SAFETY_RESULT_RUN_ID_SKU": true
+        }
+    }
+}

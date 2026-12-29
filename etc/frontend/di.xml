@@ -1,0 +1,12 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <type name="Magento\Catalog\Block\Product\ListProduct">
+        <plugin name="kramkit_safety_preload" type="KramKit\EuProductSafety\Plugin\Listing"/>
+    </type>
+    <type name="Magento\Catalog\Block\Product\AbstractProduct">
+        <plugin name="kramkit_safety_preview" type="KramKit\EuProductSafety\Plugin\Preview"/>
+    </type>
+    <type name="Magento\Framework\App\PageCache\IdentifierInterface">
+        <plugin name="kramkit_safety_store_scope" type="KramKit\EuProductSafety\Plugin\StoreCache" sortOrder="50"/>
+    </type>
+</config>

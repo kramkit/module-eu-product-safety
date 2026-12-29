@@ -1,0 +1,34 @@
+interface ProductInterface {
+    kramkit_product_safety: KramKitSafetyInformation @resolver(class: "KramKit\\EuProductSafety\\Model\\Resolver\\Safety") @doc(description: "Published safety information for this product and store view.")
+}
+
+type KramKitSafetyInformation {
+    panel: KramKitSafetyPanel
+    components: [KramKitSafetyComponent!]!
+}
+
+type KramKitSafetyComponent {
+    name: String!
+    panel: KramKitSafetyPanel!
+}
+
+type KramKitSafetyPanel {
+    identifier: String!
+    product_type: String!
+    manufacturer_name: String!
+    manufacturer_address: String!
+    manufacturer_country: String!
+    manufacturer_email: String!
+    responsible_name: String
+    responsible_address: String
+    responsible_country: String
+    responsible_email: String
+    warnings: String!
+    pictogram: String!
+    documents: [KramKitSafetyDocument!]!
+}
+
+type KramKitSafetyDocument {
+    label: String!
+    url: String!
+}

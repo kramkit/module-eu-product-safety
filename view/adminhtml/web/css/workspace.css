@@ -1,0 +1,25 @@
+.kk-workspace { max-width: 124rem; line-height: 1.5; overflow-wrap: anywhere; }
+.kk-workspace h2, .kk-workspace h3 { margin: 1.5rem 0 .8rem; }
+.kk-workspace .kk-row { display: flex; flex-wrap: wrap; gap: 1rem; justify-content: space-between; align-items: center; margin: 1.8rem 0; }
+.kk-workspace .kk-review { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 2rem; margin-bottom: 2rem; }
+.kk-workspace section, .kk-workspace .kk-edit { border: 1px solid #c7cdd2; padding: 2rem; }
+.kk-workspace section h3:first-child { margin-top: 0; }
+.kk-workspace .kk-list { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: .7rem 1.6rem; }
+.kk-workspace dt { font-weight: 600; }
+.kk-workspace dd { white-space: pre-wrap; margin: 0; max-height: 24rem; overflow: auto; }
+.kk-workspace details { margin: 1.8rem 0; }
+.kk-workspace summary { cursor: pointer; font-size: 1.6rem; font-weight: 600; color: #126084; }
+.kk-workspace .kk-edit form { max-width: 76rem; }
+.kk-workspace label { display: block; font-weight: 600; margin: 1.3rem 0; }
+.kk-workspace .kk-edit h3 { margin-top: 2.6rem; border-bottom: 1px solid #d5d8dc; padding-bottom: .6rem; }
+.kk-workspace .kk-edit input[type=text], .kk-workspace select, .kk-workspace textarea { display: block; width: 100%; padding: .7rem 1rem; border: 1px solid #888; font: inherit; font-weight: 400; margin-top: .4rem; }
+.kk-workspace .kk-note { background: #fff4d9; border-inline-start: .4rem solid #a66414; padding: 1.4rem 2.6rem; max-height: 32rem; overflow: auto; }
+.kk-workspace ul.kk-note { list-style: disc; }
+@media (max-width: 950px) { .kk-workspace .kk-review { grid-template-columns: minmax(0, 1fr); } }
+.kk-workspace .kk-filters { padding: 1.2rem 2rem; background: #f0f5f7; align-items: end; }
+.kk-workspace .kk-filters label { flex: 1 1 18rem; margin: 0; }
+.kk-workspace .kk-filters input { display: block; width: 100%; padding: .7rem; margin-top: .4rem; }
+.kk-workspace .kk-scroll { overflow-x: auto; }
+.kk-workspace .kk-scroll td { vertical-align: top; min-width: 14rem; }
+.kk-workspace .kk-scroll details { margin: .4rem 0; }
+.kk-workspace .kk-scroll summary { font-size: 1.3rem; }

@@ -1,0 +1,231 @@
+<?php
+/** @var \KramKit\EuProductSafety\Block\Adminhtml\Monitor $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$d = $block->results();
+$run = $d['run'];
+$active = $d['active'];
+$scope = ['store_id' => $d['id']];
+$params = $scope + ['run_id' => (int)($run['run_id'] ?? 0)];
+$filters = $d['filters'];
+?>
+<div class="kk-workspace kk-audit">
+    <div class="kk-row">
+        <form method="get" action="<?= $escaper->escapeUrl($block->getUrl('*/*/index')) ?>" class="kk-audit-actions">
+            <label><?= $escaper->escapeHtml(__('Store view')) ?>
+                <select name="store_id">
+                    <?php foreach ($d['stores'] as $id => $name): ?>
+                        <option value="<?= (int)$id ?>" <?= $id === $d['id'] ? 'selected' : '' ?>>
+                            <?= $escaper->escapeHtml($name) ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+            </label>
+            <button type="submit"><?= $escaper->escapeHtml(__('View audits')) ?></button>
+        </form>
+        <div>
+            <a href="<?= $escaper->escapeUrl($block->getUrl('*/queue/index', $scope)) ?>">
+                <?= $escaper->escapeHtml(__('Live coverage')) ?>
+            </a>
+            <div><?= $escaper->escapeHtml($d['interval']
+                ? __('Scheduled every %1 hours', $d['interval']) : __('Scheduled audits off')) ?></div>
+        </div>
+        <?php if ($d['canRun'] && ($active || $d['enabled'])): ?>
+            <form method="post" class="kk-audit-actions"
+                  action="<?= $escaper->escapeUrl($block->getUrl('*/*/update')) ?>">
+                <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+                <input type="hidden" name="store_id" value="<?= (int)$d['id'] ?>">
+                <?php if ($active): ?>
+                    <input type="hidden" name="run_id" value="<?= (int)$active['run_id'] ?>">
+                    <button name="operation" value="stop" type="submit">
+                        <?= $escaper->escapeHtml(__('Stop #%1', $active['run_id'])) ?>
+                    </button>
+                    <button class="action-primary" name="operation" value="resume" type="submit">
+                        <?= $escaper->escapeHtml(__('Continue #%1', $active['run_id'])) ?>
+                    </button>
+                <?php else: ?>
+                    <button class="action-primary" type="submit" name="operation" value="start">
+                        <?= $escaper->escapeHtml(__('Start audit')) ?>
+                    </button>
+                <?php endif; ?>
+            </form>
+        <?php endif; ?>
+    </div>
+    <?php if ($d['notice']): ?>
+        <p class="kk-note"><?= $escaper->escapeHtml($d['notice']) ?></p>
+    <?php endif; ?>
+    <?php if ($d['history']): ?>
+        <nav class="kk-history" aria-label="<?= $escaper->escapeHtmlAttr(__('Recent audits')) ?>">
+            <?php foreach ($d['history'] as $item): ?>
+                <a href="<?= $escaper->escapeUrl($block->getUrl('*/*/index', $scope + ['run_id' => $item['run_id']])) ?>"
+                   aria-current="<?= $item['run_id'] === ($run['run_id'] ?? null) ? 'page' : 'false' ?>">
+                    <strong><?= $escaper->escapeHtml(__('#%1 · %2', $item['run_id'], $block->phase($item['phase']))) ?></strong>
+                    <?= $escaper->escapeHtml(__('%1 UTC', $item['started_at'])) ?>
+                </a>
+            <?php endforeach; ?>
+        </nav>
+    <?php endif; ?>
+    <?php if (!$run): ?>
+        <section>
+            <h2><?= $escaper->escapeHtml(__('Compare coverage over time')) ?></h2>
+            <p><?= $escaper->escapeHtml(__('The first audit records open findings and exclusions for enabled, visible products. The next audit shows what changed.')) ?></p>
+            <p><?= $escaper->escapeHtml(__('Audits never publish safety information or modify products.')) ?></p>
+        </section>
+    <?php else: ?>
+        <?php $counts = $run['summary']; ?>
+        <h2><?= $escaper->escapeHtml($run['baseline_id']
+            ? __('Audit #%1 compared with #%2', $run['run_id'], $run['baseline_id'])
+            : __('Audit #%1 · First observations', $run['run_id'])) ?></h2>
+        <p><?= $escaper->escapeHtml(__('%1 · %2 · Started %3 UTC', $block->phase($run['phase']),
+            $run['context']['locale'], $run['started_at'])) ?>
+            <?php if ($run['ended_at']): ?>
+                · <?= $escaper->escapeHtml(__('Ended %1 UTC', $run['ended_at'])) ?>
+            <?php endif; ?>
+        </p>
+        <?php if ($block->digest($run) !== ''): ?>
+            <p class="kk-digest"><?= $escaper->escapeHtml($block->digest($run)) ?></p>
+        <?php endif; ?>
+        <?php if ($run['phase'] !== 'done'): ?>
+            <p class="kk-note"><?= $escaper->escapeHtml(__('Partial audit. %1 products checked. Only completed runs are compared and available for export.', $counts['checked'])) ?>
+                <?php if ($run['active_store'] && $run['origin'] === 'admin'): ?>
+                    <?= $escaper->escapeHtml(__('Magento cron continues this audit automatically.')) ?>
+                <?php endif; ?>
+            </p>
+        <?php else: ?>
+            <dl class="kk-stats">
+                <?php foreach (['checked' => __('Checked'), 'clear' => __('No findings'),
+                    'open' => __('Needs review'), 'excluded' => __('Excluded')] as $key => $label): ?>
+                    <div>
+                        <dt><?= $escaper->escapeHtml($label) ?></dt>
+                        <dd><?= (int)$counts[$key] ?></dd>
+                    </div>
+                <?php endforeach; ?>
+            </dl>
+            <?php if ($run['baseline_id']): ?>
+                <div class="kk-movements">
+                    <?php foreach (['new', 'changed', 'fixed', 'deferred', 'restored', 'left'] as $key): ?>
+                        <a href="<?= $escaper->escapeUrl($block->getUrl('*/*/index', $params + ['filter' => $key])) ?>">
+                            <?= $escaper->escapeHtml($d['labels'][$key]) ?> <strong><?= (int)$counts[$key] ?></strong>
+                        </a>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
+            <?php if ($d['reasons']): ?>
+                <h3><?= $escaper->escapeHtml(__('Reasons for review')) ?></h3>
+                <p><?= $escaper->escapeHtml(__('One product may have several findings. Excluded products are counted separately.')) ?></p>
+                <div class="kk-movements">
+                    <?php foreach ($d['reasons'] as $code => $total): ?>
+                        <a href="<?= $escaper->escapeUrl($block->getUrl('*/*/index', $params + ['issue' => $code])) ?>">
+                            <?= $escaper->escapeHtml($block->explain($code)) ?> <strong><?= (int)$total ?></strong>
+                        </a>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
+            <form class="kk-row kk-filters" method="get"
+                  action="<?= $escaper->escapeUrl($block->getUrl('*/*/index', $params)) ?>">
+                <label><?= $escaper->escapeHtml(__('Results')) ?>
+                    <select name="filter">
+                        <?php foreach ($d['labels'] as $key => $label): ?>
+                            <option value="<?= $escaper->escapeHtmlAttr($key) ?>"
+                                <?= $filters['filter'] === $key ? 'selected' : '' ?>>
+                                <?= $escaper->escapeHtml($label) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </label>
+                <label><?= $escaper->escapeHtml(__('Current finding')) ?>
+                    <select name="issue">
+                        <option value=""><?= $escaper->escapeHtml(__('Any finding')) ?></option>
+                        <?php foreach ($d['reasons'] as $code => $total): ?>
+                            <option value="<?= $escaper->escapeHtmlAttr($code) ?>"
+                                <?= $filters['issue'] === $code ? 'selected' : '' ?>>
+                                <?= $escaper->escapeHtml($block->explain($code)) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </label>
+                <label><?= $escaper->escapeHtml(__('Exact SKU')) ?>
+                    <input name="sku" type="text" maxlength="64" value="<?= $escaper->escapeHtmlAttr($filters['sku']) ?>">
+                </label>
+                <button type="submit"><?= $escaper->escapeHtml(__('Apply filters')) ?></button>
+                <a href="<?= $escaper->escapeUrl($block->getUrl('*/*/index', $params)) ?>">
+                    <?= $escaper->escapeHtml(__('Reset')) ?>
+                </a>
+            </form>
+            <div class="kk-row">
+                <h3><?= $escaper->escapeHtml(__('Saved findings and changes')) ?></h3>
+                <?php if ($d['canExport']): ?>
+                    <a class="action-secondary" href="<?= $escaper->escapeUrl($block->getUrl(
+                        '*/*/export', $params + ['_query' => $filters]
+                    )) ?>"><?= $escaper->escapeHtml(__('Export filtered CSV')) ?></a>
+                <?php endif; ?>
+            </div>
+            <?php if ($d['rows']): ?>
+                <div class="kk-scroll">
+                    <table class="data-grid">
+                        <thead><tr>
+                            <?php foreach ([__('SKU'), __('Change'), __('Previous findings'),
+                                __('Findings at audit'), __('Live coverage')] as $title): ?>
+                                <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml($title) ?></th>
+                            <?php endforeach; ?>
+                        </tr></thead>
+                        <tbody>
+                        <?php foreach ($d['rows'] as $row): ?>
+                            <tr>
+                                <td><strong><?= $escaper->escapeHtml($row['sku']) ?></strong>
+                                    <?php if ($row['prior_sku'] !== null && $row['prior_sku'] !== $row['sku']): ?>
+                                        <div><?= $escaper->escapeHtml(__('Previously %1', $row['prior_sku'])) ?></div>
+                                    <?php endif; ?>
+                                </td>
+                                <td><?= $escaper->escapeHtml($d['labels'][$row['transition']]) ?>
+                                    <?php if ($row['outcome'] === 'excluded'): ?>
+                                        <div><?= $escaper->escapeHtml(__('Excluded through %1', $row['until_date'])) ?></div>
+                                    <?php endif; ?>
+                                </td>
+                                <td><?= $escaper->escapeHtml($block->explain($row['prior_issues'])) ?></td>
+                                <td><?= $escaper->escapeHtml($block->explain($row['issues'])) ?>
+                                    <?php if ($row['profile_id']): ?>
+                                        <?php $url = $block->getUrl('*/profile/index', [
+                                            'id' => $row['profile_id'], 'version' => $row['revision'],
+                                        ]); ?>
+                                        <div><a href="<?= $escaper->escapeUrl($url) ?>">
+                                            <?= $escaper->escapeHtml(__('Profile #%1 · v%2 at audit',
+                                                $row['profile_id'], $row['revision'])) ?>
+                                        </a></div>
+                                    <?php endif; ?>
+                                    <?php if ($row['components']): ?>
+                                        <div><?= $escaper->escapeHtml(__('Components %1', $row['components'])) ?></div>
+                                    <?php endif; ?>
+                                </td>
+                                <td>
+                                    <?php if ($row['outcome'] !== 'absent'): ?>
+                                        <a href="<?= $escaper->escapeUrl($block->getUrl(
+                                            '*/queue/index', $scope + ['_query' => ['sku' => $row['sku']]]
+                                        )) ?>"><?= $escaper->escapeHtml(__('Check live SKU')) ?></a>
+                                    <?php else: ?>
+                                        <?= $escaper->escapeHtml(__('Outside audit scope')) ?>
+                                    <?php endif; ?>
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+            <?php else: ?>
+                <p><?= $escaper->escapeHtml(__('No saved rows match these filters. Products that remain clear only contribute to totals.')) ?></p>
+            <?php endif; ?>
+            <div class="kk-row">
+                <?php if ($d['cursor']): ?>
+                    <a href="<?= $escaper->escapeUrl($block->getUrl('*/*/index', $params + ['_query' => $filters])) ?>">
+                        <?= $escaper->escapeHtml(__('First page')) ?>
+                    </a>
+                <?php endif; ?>
+                <?php if ($d['next']): ?>
+                    <a href="<?= $escaper->escapeUrl($block->getUrl('*/*/index',
+                        $params + ['cursor' => $d['next'], '_query' => $filters])) ?>">
+                        <?= $escaper->escapeHtml(__('Next page')) ?>
+                    </a>
+                <?php endif; ?>
+            </div>
+        <?php endif; ?>
+    <?php endif; ?>
+</div>

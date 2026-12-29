@@ -1,0 +1,29 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:Acl/etc/acl.xsd">
+    <acl>
+        <resources>
+            <resource id="Magento_Backend::admin">
+                <resource id="Magento_Catalog::catalog">
+                    <resource id="KramKit_EuProductSafety::view" title="View Safety Profiles and Catalog Coverage" translate="title" sortOrder="70"/>
+                    <resource id="KramKit_EuProductSafety::edit" title="Edit Safety Drafts" translate="title" sortOrder="80"/>
+                    <resource id="KramKit_EuProductSafety::publish" title="Publish and Remove Safety Information" translate="title" sortOrder="90"/>
+                    <resource id="KramKit_EuProductSafety::import" title="Preview and Stage Safety Imports" translate="title" sortOrder="100"/>
+                    <resource id="KramKit_EuProductSafety::library" title="Maintain Safety Library" translate="title" sortOrder="110"/>
+                    <resource id="KramKit_EuProductSafety::exclusions" title="Review Catalog Exclusions" translate="title" sortOrder="120"/>
+                    <resource id="KramKit_EuProductSafety::incidents" title="View Safety Incidents" translate="title" sortOrder="130"/>
+                    <resource id="KramKit_EuProductSafety::manage_incidents" title="Manage Incidents and Approve Notices" translate="title" sortOrder="140"/>
+                    <resource id="KramKit_EuProductSafety::audits" title="Run and Stop Coverage Audits" translate="title" sortOrder="150"/>
+                    <resource id="KramKit_EuProductSafety::export" title="Export Coverage Findings" translate="title" sortOrder="160"/>
+                    <resource id="KramKit_EuProductSafety::api" title="Read Published Product Safety via API" translate="title" sortOrder="170"/>
+                </resource>
+                <resource id="Magento_Backend::stores">
+                    <resource id="Magento_Backend::stores_settings">
+                        <resource id="Magento_Config::config">
+                            <resource id="KramKit_EuProductSafety::config" title="Configure EU Product Safety" translate="title"/>
+                        </resource>
+                    </resource>
+                </resource>
+            </resource>
+        </resources>
+    </acl>
+</config>

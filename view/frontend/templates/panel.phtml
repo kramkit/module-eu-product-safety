@@ -1,0 +1,130 @@
+<?php
+/** @var \Magento\Framework\View\Element\Template|\KramKit\EuProductSafety\Block\Panel $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$compact = (bool)$block->getData('compact');
+$group = $compact ? $block->getData('group') : $block->group();
+if (!$group) {
+    return;
+}
+$entries = $group['components'];
+if ($group['panel']) {
+    array_unshift($entries, ['panel' => $group['panel']]);
+}
+$product = $compact ? null : $block->getProduct();
+$title = __('Product safety');
+$titleId = 'kk-safety-title-' . (int)$product?->getId();
+$entriesId = 'kk-safety-entries-' . (int)$product?->getId();
+$productName = $compact ? (string)$block->getData('product_name') : '';
+$hasOptions = !$compact && $group['components'];
+$roles = ['manufacturer' => __('Manufacturer'), 'responsible' => __('EU responsible person')];
+$icons = [
+    'warning' => ['⚠', __('Caution')],
+    'manual' => ['ⓘ', __('Read the instructions')],
+    'dry' => ['☂', __('Keep dry')],
+    'heat' => ['☀', __('Keep away from heat')],
+];
+?>
+<section class="kk-safety<?= $compact ? ' kk-safety-compact' : '' ?>"
+    <?php if ($compact): ?>
+        aria-label="<?= $escaper->escapeHtmlAttr($productName !== '' ? __('Safety information for %1', $productName) : $title) ?>"
+    <?php else: ?>
+        aria-labelledby="<?= $escaper->escapeHtmlAttr($titleId) ?>"
+    <?php endif; ?>
+    <?php if ($hasOptions): ?>
+        data-kk-options="<?= $escaper->escapeHtmlAttr($product->getTypeId()) ?>"
+        data-kk-product="<?= (int)$product->getId() ?>"
+    <?php endif; ?>>
+    <?php if (!$compact): ?>
+        <h2 id="<?= $escaper->escapeHtmlAttr($titleId) ?>"<?php if ($hasOptions): ?> tabindex="-1"<?php endif; ?>>
+            <?= $escaper->escapeHtml($title) ?>
+        </h2>
+    <?php endif; ?>
+    <?php if ($hasOptions): ?>
+        <p class="kk-safety-status" role="status" aria-atomic="true" data-kk-status
+            data-all="<?= $escaper->escapeHtmlAttr(__('Showing safety information for all listed options.')) ?>"
+            data-one="<?= $escaper->escapeHtmlAttr(__('Showing safety information for %1.')) ?>"
+            data-many="<?= $escaper->escapeHtmlAttr(__('Option safety entries shown: %1.')) ?>"
+            data-empty="<?= $escaper->escapeHtmlAttr(
+                __('No option safety information matches the current selection.')
+            ) ?>"></p>
+        <button type="button" class="kk-safety-option-toggle" data-kk-toggle hidden
+            aria-controls="<?= $escaper->escapeHtmlAttr($entriesId) ?>"
+            data-show-all="<?= $escaper->escapeHtmlAttr(__('Show safety information for all options')) ?>"
+            data-show-matching="<?= $escaper->escapeHtmlAttr(__('Show safety information for matching options')) ?>">
+            <?= $escaper->escapeHtml(__('Show safety information for all options')) ?>
+        </button>
+    <?php endif; ?>
+    <div class="kk-safety-entries"
+        <?php if ($hasOptions): ?>
+            id="<?= $escaper->escapeHtmlAttr($entriesId) ?>"
+        <?php endif; ?>>
+        <?php foreach ($entries as $entry): ?>
+            <?php $panel = $entry['panel']; ?>
+            <div class="kk-safety-entry"
+                <?php if (isset($entry['options'])): ?>
+                    data-kk-choice="<?= $escaper->escapeHtmlAttr(json_encode($entry['options'])) ?>"
+                    data-kk-name="<?= $escaper->escapeHtmlAttr($entry['name']) ?>"
+                <?php endif; ?>>
+                <?php if (isset($entry['name'])): ?>
+                    <?php $entryTitle = __('Safety information for %1', $entry['name']); ?>
+                    <?php if ($compact): ?>
+                        <strong class="kk-safety-entry-title"><?= $escaper->escapeHtml($entryTitle) ?></strong>
+                    <?php else: ?>
+                        <h3 class="kk-safety-entry-title"><?= $escaper->escapeHtml($entryTitle) ?></h3>
+                    <?php endif; ?>
+                <?php endif; ?>
+                <p class="kk-safety-identifier"><strong dir="auto"><?= $escaper->escapeHtml($panel['product_type']) ?></strong>
+                    <span><span aria-hidden="true">·</span> <?= $escaper->escapeHtml(__('Identifier')) ?>
+                        <bdi><?= $escaper->escapeHtml($panel['identifier']) ?></bdi></span>
+                </p>
+                <?php if ($panel['warnings'] !== ''): ?>
+                    <div class="kk-safety-warning">
+                        <?php if (isset($icons[$panel['pictogram']])): ?>
+                            <?php [$icon, $meaning] = $icons[$panel['pictogram']]; ?>
+                            <strong><span aria-hidden="true"><?= $escaper->escapeHtml($icon) ?></span>
+                                <?= $escaper->escapeHtml($meaning) ?></strong>
+                        <?php else: ?>
+                            <strong><?= $escaper->escapeHtml(__('Warnings and safety information')) ?></strong>
+                        <?php endif; ?>
+                        <p dir="auto"><?= $escaper->escapeHtml($panel['warnings']) ?></p>
+                    </div>
+                <?php endif; ?>
+                <?php if ($compact): ?>
+                    <?php $detailsFor = $entry['name'] ?? $productName; ?>
+                    <details>
+                        <summary<?php if ($detailsFor !== ''): ?>
+                            aria-label="<?= $escaper->escapeHtmlAttr(__('View safety details (%1)', $detailsFor)) ?>"
+                        <?php endif; ?>><?= $escaper->escapeHtml(__('View safety details')) ?></summary>
+                <?php endif; ?>
+                <div class="kk-safety-contacts">
+                    <?php foreach ($roles as $key => $label): ?>
+                        <?php if ($panel[$key . '_name'] !== ''): ?>
+                            <div class="kk-safety-party">
+                                <strong><?= $escaper->escapeHtml($label) ?></strong>
+                                <div dir="auto"><?= $escaper->escapeHtml($panel[$key . '_name']) ?></div>
+                                <div dir="auto"><?= $escaper->escapeHtml($panel[$key . '_address']) ?></div>
+                                <div><?= $escaper->escapeHtml($panel[$key . '_country']) ?></div>
+                                <bdi><?= $escaper->escapeHtml($panel[$key . '_email']) ?></bdi>
+                            </div>
+                        <?php endif; ?>
+                    <?php endforeach; ?>
+                </div>
+                <?php if ($panel['documents']): ?>
+                    <div class="kk-safety-documents">
+                        <strong><?= $escaper->escapeHtml(__('Safety documents')) ?></strong>
+                        <ul>
+                            <?php foreach ($panel['documents'] as $document): ?>
+                                <li><a href="<?= $escaper->escapeUrl($document['url']) ?>" rel="noreferrer" dir="auto">
+                                    <?= $escaper->escapeHtml($document['label']) ?>
+                                </a></li>
+                            <?php endforeach; ?>
+                        </ul>
+                    </div>
+                <?php endif; ?>
+                <?php if ($compact): ?>
+                    </details>
+                <?php endif; ?>
+            </div>
+        <?php endforeach; ?>
+    </div>
+</section>

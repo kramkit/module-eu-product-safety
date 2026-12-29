@@ -1,0 +1,44 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Config:etc/system_file.xsd">
+    <system>
+        <tab id="kramkit" translate="label" sortOrder="510"><label>KramKit</label></tab>
+        <section id="kramkit_safety" translate="label" sortOrder="240" showInDefault="1" showInWebsite="1" showInStore="1">
+            <label>EU Product Safety</label>
+            <tab>kramkit</tab>
+            <resource>KramKit_EuProductSafety::config</resource>
+            <group id="general" translate="label" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>Storefront and Language Coverage</label>
+                <field id="enabled" type="select" translate="label comment" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Show Published Safety Information</label>
+                    <comment>Manage store-specific profiles under Catalog → EU Product Safety. Controls store pages and GraphQL. It does not restrict sales.</comment>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="markets" type="textarea" translate="label comment" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Destination Language Requirements</label>
+                    <comment>Set one EU destination per line, for example BE=fr+nl or FR=fr. A reviewer must confirm all listed languages before publication. Leave blank to skip this check.</comment>
+                    <backend_model>KramKit\EuProductSafety\Model\Config\Policy</backend_model>
+                </field>
+                <field id="interval" type="select" translate="label comment" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Scheduled Coverage Audits</label>
+                    <comment>Magento cron checks active stores every five minutes. Finished reports appear under Catalog → Safety Audits. Scheduling never publishes or changes products.</comment>
+                    <source_model>KramKit\EuProductSafety\Model\Config\Interval</source_model>
+                </field>
+            </group>
+            <group id="digest" translate="label" sortOrder="20" showInDefault="0" showInWebsite="0" showInStore="1">
+                <label>Safety Audit Email Digest</label>
+                <field id="enabled" type="select" translate="label comment" sortOrder="10" showInDefault="0" showInWebsite="0" showInStore="1">
+                    <label>Send Completed Comparison Digests</label>
+                    <comment>Enable explicitly for this store view. Magento cron sends aggregate counts for comparisons completed after activation. Audit details remain in Magento Admin.</comment>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <backend_model>KramKit\EuProductSafety\Model\Digest\Configuration</backend_model>
+                </field>
+                <field id="recipient" type="text" translate="label comment" sortOrder="20" showInDefault="0" showInWebsite="0" showInStore="1">
+                    <label>Authorized Digest Recipient</label>
+                    <comment>Enter one authorized mailbox for this store view. Changing it cancels queued digests for the previous mailbox.</comment>
+                    <validate>validate-email</validate>
+                    <backend_model>KramKit\EuProductSafety\Model\Digest\Configuration</backend_model>
+                </field>
+            </group>
+        </section>
+    </system>
+</config>
