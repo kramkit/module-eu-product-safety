@@ -1,0 +1,15 @@
+.kk-audit .kk-audit-actions { display: flex; gap: 1rem; align-items: flex-end; flex-wrap: wrap; }
+.kk-audit-actions label { margin: 0; }
+.kk-audit .kk-history { display: flex; overflow-x: auto; gap: .8rem; padding: .4rem .2rem 1rem; }
+.kk-audit .kk-history a { background: #f5f7f8; padding: 1rem 1.6rem; min-width: max-content; border-bottom: .3rem solid #cbd5db; color: #355266; }
+.kk-history strong { display: block; }
+.kk-audit .kk-history a[aria-current="page"] { background: #e5f2f5; color: #094656; border-color: #116478; }
+.kk-audit .kk-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 1.2rem; margin: 1.8rem 0; }
+.kk-audit .kk-stats > div { background: #f1f4f6; color: #243746; padding: 1.6rem 2rem; }
+.kk-audit .kk-stats > div:nth-child(2) { background: #e6f4ef; color: #135843; }
+.kk-audit .kk-stats > div:nth-child(3) { background: #fff2db; color: #7e4209; }
+.kk-audit .kk-stats dd { font-size: 3rem; font-weight: 600; }
+.kk-movements { display: flex; flex-wrap: wrap; gap: .8rem; margin-bottom: 2.4rem; }
+.kk-movements a { border: 1px solid #afc0cd; padding: .6rem 1rem; color: #135676; }
+.kk-movements strong { margin-inline-start: .8rem; }
+.kk-audit a:focus-visible { outline: 2px solid #146888; outline-offset: 2px; }

@@ -1,0 +1,147 @@
+<?php
+/** @var \KramKit\EuProductSafety\Block\Adminhtml\Queue $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$data = $block->results();
+$store = $data['store'];
+$page = ['store_id' => $store, 'filter' => $data['filter']];
+?>
+<div class="kk-workspace">
+    <a href="<?= $escaper->escapeUrl($block->getUrl('*/profile/index')) ?>">
+        <?= $escaper->escapeHtml(__('Safety profiles')) ?>
+    </a>
+    · <a href="<?= $escaper->escapeUrl($block->getUrl('*/monitor/index', ['store_id' => $store])) ?>">
+        <?= $escaper->escapeHtml(__('Compare saved audits')) ?>
+    </a>
+    <form class="kk-row kk-filters" method="get" action="<?= $escaper->escapeUrl($block->getUrl('*/*/index')) ?>">
+        <label><?= $escaper->escapeHtml(__('Store view')) ?>
+            <select name="store_id">
+                <?php foreach ($data['stores'] as $id => $label): ?>
+                    <option value="<?= (int)$id ?>" <?= $id === $store ? 'selected' : '' ?>>
+                        <?= $escaper->escapeHtml($label) ?>
+                    </option>
+                <?php endforeach; ?>
+            </select>
+        </label>
+        <label><?= $escaper->escapeHtml(__('Publication filter')) ?>
+            <select name="filter">
+                <?php foreach ($data['filters'] as $key => $label): ?>
+                    <option value="<?= $escaper->escapeHtmlAttr($key) ?>"
+                        <?= $key === $data['filter'] ? 'selected' : '' ?>><?= $escaper->escapeHtml($label) ?></option>
+                <?php endforeach; ?>
+            </select>
+        </label>
+        <label><?= $escaper->escapeHtml(__('Exact SKU (overrides filter)')) ?>
+            <input type="text" name="sku" value="<?= $escaper->escapeHtmlAttr($data['sku']) ?>">
+        </label>
+        <button type="submit" class="action-primary"><?= $escaper->escapeHtml(__('Check coverage')) ?></button>
+    </form>
+    <div class="kk-row">
+        <h2><?= $escaper->escapeHtml(__('On this page · %1 products', count($data['items']))) ?></h2>
+        <strong><?= $escaper->escapeHtml(__('%1 need review', $data['review'])) ?></strong>
+        <span><?= $escaper->escapeHtml(__('%1 excluded', $data['excluded'])) ?></span>
+        <a href="<?= $escaper->escapeUrl($block->getUrl('*/*/index', ['store_id' => $store])) ?>">
+            <?= $escaper->escapeHtml(__('Clear filters')) ?>
+        </a>
+    </div>
+    <p><?= $escaper->escapeHtml(__(
+        'Exclusions keep findings visible. They do not remove information or restrict sales.'
+    )) ?></p>
+    <?php if (!$data['items']): ?>
+        <p class="kk-note"><?= $escaper->escapeHtml(__('No matching products on this website.')) ?></p>
+    <?php else: ?>
+        <div class="kk-scroll">
+            <table class="data-grid">
+                <thead><tr>
+                    <?php foreach ([__('Product'), __('Findings'), __('Profile'), __('Exclusion')] as $title): ?>
+                        <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml($title) ?></th>
+                    <?php endforeach; ?>
+                </tr></thead>
+                <tbody>
+                <?php foreach ($data['items'] as $id => $row): ?>
+                    <?php
+                    $sku = $row['product']['sku'];
+                    $params = ['store_id' => $store, '_query' => ['sku' => $sku]];
+                    $exception = $row['exception'];
+                    ?>
+                    <tr>
+                        <td>
+                            <strong><?= $escaper->escapeHtml($sku) ?></strong>
+                            <div><?= $escaper->escapeHtml($row['product']['name']) ?></div>
+                            <?php if ($data['canCatalog']): ?>
+                                <?php $edit = $block->getUrl('catalog/product/edit', ['id' => $id, 'store' => $store]); ?>
+                                <a href="<?= $escaper->escapeUrl($edit) ?>"><?= $escaper->escapeHtml(__('Edit')) ?></a>
+                            <?php endif; ?>
+                        </td>
+                        <td>
+                            <?php foreach ($row['issues'] ?: [__('No findings')] as $issue): ?>
+                                <div><?= $escaper->escapeHtml($issue) ?></div>
+                            <?php endforeach; ?>
+                            <?php foreach ($row['components'] as $child): ?>
+                                <?php $link = $block->getUrl('*/*/index', [
+                                    'store_id' => $store, '_query' => ['sku' => $child],
+                                ]); ?>
+                                <a href="<?= $escaper->escapeUrl($link) ?>"><?= $escaper->escapeHtml($child) ?></a>
+                            <?php endforeach; ?>
+                        </td>
+                        <td>
+                            <?php if ($row['profile']): ?>
+                                <?php $link = $block->getUrl('*/profile/index', ['id' => $row['profile']]); ?>
+                                <a href="<?= $escaper->escapeUrl($link) ?>">
+                                    <?= $escaper->escapeHtml(__('#%1 · live v%2', $row['profile'], $row['revision'])) ?>
+                                </a>
+                            <?php elseif ($data['canEdit']): ?>
+                                <?php $link = $block->getUrl('*/profile/index', $params + ['new' => 1]); ?>
+                                <a href="<?= $escaper->escapeUrl($link) ?>"><?= $escaper->escapeHtml(__('Create')) ?></a>
+                            <?php endif; ?>
+                        </td>
+                        <td>
+                            <?php if ($exception): ?>
+                                <strong><?= $escaper->escapeHtml($row['excluded'] ? __('Excluded') : __('Review')) ?></strong>
+                                <p><?= $escaper->escapeHtml(__(
+                                    'Through %1 UTC · user #%2', $exception['until_date'], $exception['actor_id']
+                                )) ?></p>
+                                <?= $escaper->escapeHtml($exception['reason']) ?>
+                            <?php endif; ?>
+                            <?php if ($data['canExclude']): ?>
+                                <details>
+                                    <summary><?= $escaper->escapeHtml(__('Record decision')) ?></summary>
+                                    <form method="post" action="<?= $escaper->escapeUrl($block->getUrl('*/*/exclude')) ?>">
+                                        <?php
+                                        $hidden = [
+                                            'form_key' => $block->getFormKey(), 'sku' => $sku, 'product_id' => $id,
+                                            'store_id' => $store, 'revision' => $exception['revision'] ?? 0,
+                                        ];
+                                        ?>
+                                        <?php foreach ($hidden as $key => $value): ?>
+                                            <input type="hidden" name="<?= $escaper->escapeHtmlAttr($key) ?>"
+                                                value="<?= $escaper->escapeHtmlAttr($value) ?>">
+                                        <?php endforeach; ?>
+                                        <label><?= $escaper->escapeHtml(__('Reason for exclusion')) ?>
+                                            <textarea name="reason" maxlength="500" required></textarea>
+                                        </label>
+                                        <label><?= $escaper->escapeHtml(__('Through (UTC)')) ?>
+                                            <input type="date" name="until" required>
+                                        </label>
+                                        <button type="submit"><?= $escaper->escapeHtml(__('Save exclusion')) ?></button>
+                                    </form>
+                                </details>
+                            <?php endif; ?>
+                        </td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+        <div class="kk-row">
+            <?php if ($data['cursor']): ?>
+                <a href="<?= $escaper->escapeUrl($block->getUrl('*/*/index', $page)) ?>">
+                    <?= $escaper->escapeHtml(__('First page')) ?>
+                </a>
+            <?php endif; ?>
+            <?php if ($data['next']): ?>
+                <?php $link = $block->getUrl('*/*/index', $page + ['cursor' => $data['next']]); ?>
+                <a href="<?= $escaper->escapeUrl($link) ?>"><?= $escaper->escapeHtml(__('Next page')) ?></a>
+            <?php endif; ?>
+        </div>
+    <?php endif; ?>
+</div>

@@ -1,0 +1,43 @@
+{
+    "name": "kramkit/module-eu-product-safety",
+    "description": "Review and publish store-specific safety data, audit offers and manage product safety cases",
+    "type": "magento2-module",
+    "license": "MIT",
+    "homepage": "https://kramkit.com/",
+    "require": {
+        "ext-intl": "*",
+        "ext-mbstring": "*",
+        "magento/framework": "^103.0.7",
+        "magento/module-authorization": "^100.4",
+        "magento/module-backend": "^102.0",
+        "magento/module-bundle": "^101.0",
+        "magento/module-catalog": "^104.0",
+        "magento/module-catalog-graph-ql": "^100.4",
+        "magento/module-config": "^101.2",
+        "magento/module-configurable-product": "^100.4",
+        "magento/module-cron": "^100.4",
+        "magento/module-directory": "^100.4",
+        "magento/module-email": "^101.1",
+        "magento/module-eav": "^102.1",
+        "magento/module-graph-ql": "^100.4",
+        "magento/module-sales": "^103.0",
+        "magento/module-store": "^101.1",
+        "magento/module-ui": "^101.2",
+        "magento/module-user": "^101.2",
+        "magento/module-webapi": "^100.4",
+        "php": "^8.2",
+        "psr/log": "^2.0 || ^3.0",
+        "symfony/console": "^6.4 || ^7.0 || ^8.0"
+    },
+    "autoload": {
+        "files": [
+            "registration.php"
+        ],
+        "psr-4": {
+            "KramKit\\EuProductSafety\\": ""
+        },
+        "exclude-from-classmap": [
+            "/Test/"
+        ]
+    }
+}

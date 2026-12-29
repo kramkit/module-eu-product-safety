@@ -1,0 +1,99 @@
+<?php
+/** @var \Magento\Backend\Block\Template $block */
+/** @var \Magento\Framework\Escaper $escaper */
+/** @var \KramKit\EuProductSafety\Ui\ProductReview $viewModel */
+$viewModel = $block->getViewModel();
+$review = $viewModel->review();
+if (!$review) {
+    return;
+}
+$roles = ['manufacturer' => __('Manufacturer'), 'responsible' => __('EU responsible person')];
+$symbols = [
+    'warning' => __('Caution'),
+    'manual' => __('Read the instructions'),
+    'dry' => __('Keep dry'),
+    'heat' => __('Keep away from heat'),
+];
+?>
+<section class="kk-product-review" aria-labelledby="kk-product-review-title">
+    <h2 id="kk-product-review-title"><?= $escaper->escapeHtml(__('Product safety review')) ?></h2>
+    <?php if (isset($review['message'])): ?>
+        <p><?= $escaper->escapeHtml($review['message']) ?></p>
+        <?php foreach ($review['links'] ?? [] as $link): ?>
+            <p><a href="<?= $escaper->escapeUrl($link['url']) ?>"><?= $escaper->escapeHtml($link['label']) ?></a></p>
+        <?php endforeach; ?>
+    <?php else: ?>
+        <p><?= $escaper->escapeHtml(__('%1 · Locale %2', $review['store'], $review['locale'])) ?></p>
+        <p><?= $escaper->escapeHtml($review['profile']
+            ? __('Published assignment · Profile #%1 · Revision %2', $review['profile'], $review['revision'])
+            : __('No published profile assigned to this product')) ?></p>
+        <?php if ($review['excluded']): ?>
+            <p><?= $escaper->escapeHtml(__('Excluded from coverage review')) ?></p>
+        <?php endif; ?>
+        <?php if ($review['issues']): ?>
+            <ul>
+                <?php foreach ($review['issues'] as $issue): ?>
+                    <li><?= $escaper->escapeHtml($issue) ?></li>
+                <?php endforeach; ?>
+            </ul>
+        <?php endif; ?>
+        <?php if ($review['components']): ?>
+            <p><?= $escaper->escapeHtml(__('Linked SKUs to review')) ?></p>
+            <ul>
+                <?php foreach ($review['components'] as $sku): ?>
+                    <li><bdi><?= $escaper->escapeHtml($sku) ?></bdi></li>
+                <?php endforeach; ?>
+            </ul>
+        <?php endif; ?>
+
+        <?php if (!$review['entries']): ?>
+            <p><?= $escaper->escapeHtml(__('No safety information is eligible for display in this store view.')) ?></p>
+        <?php else: ?>
+            <details>
+                <summary><?= $escaper->escapeHtml(__('View current public safety information')) ?></summary>
+                <?php foreach ($review['entries'] as $entry): ?>
+                    <?php $panel = $entry['panel']; ?>
+                    <div class="kk-product-review-entry">
+                        <h3 dir="auto"><?= $escaper->escapeHtml($entry['name']) ?></h3>
+                        <dl>
+                            <dt><?= $escaper->escapeHtml(__('Product type')) ?></dt>
+                            <dd dir="auto"><?= $escaper->escapeHtml($panel['product_type'] ?? '') ?></dd>
+                            <dt><?= $escaper->escapeHtml(__('Identifier')) ?></dt>
+                            <dd><bdi><?= $escaper->escapeHtml($panel['identifier'] ?? '') ?></bdi></dd>
+                            <?php if (($panel['warnings'] ?? '') !== ''): ?>
+                                <dt><?= $escaper->escapeHtml(__('Warnings and safety information')) ?></dt>
+                                <dd class="kk-product-review-warning" dir="auto"><?=
+                                    $escaper->escapeHtml($panel['warnings']) ?></dd>
+                                <?php if (isset($symbols[$panel['pictogram']])): ?>
+                                    <dt><?= $escaper->escapeHtml(__('Safety symbol')) ?></dt>
+                                    <dd><?= $escaper->escapeHtml($symbols[$panel['pictogram']]) ?></dd>
+                                <?php endif; ?>
+                            <?php endif; ?>
+                            <?php foreach ($roles as $role => $label): ?>
+                                <?php if (($panel[$role . '_name'] ?? '') !== ''): ?>
+                                    <dt><?= $escaper->escapeHtml($label) ?></dt>
+                                    <dd>
+                                        <div dir="auto"><?= $escaper->escapeHtml($panel[$role . '_name']) ?></div>
+                                        <div dir="auto">
+                                            <?= $escaper->escapeHtml($panel[$role . '_address'] ?? '') ?>
+                                        </div>
+                                        <div><?= $escaper->escapeHtml($panel[$role . '_country'] ?? '') ?></div>
+                                        <bdi><?= $escaper->escapeHtml($panel[$role . '_email'] ?? '') ?></bdi>
+                                    </dd>
+                                <?php endif; ?>
+                            <?php endforeach; ?>
+                            <?php if ($panel['documents']): ?>
+                                <dt><?= $escaper->escapeHtml(__('Safety documents')) ?></dt>
+                                <dd><ul>
+                                    <?php foreach ($panel['documents'] as $label): ?>
+                                        <li dir="auto"><?= $escaper->escapeHtml($label) ?></li>
+                                    <?php endforeach; ?>
+                                </ul></dd>
+                            <?php endif; ?>
+                        </dl>
+                    </div>
+                <?php endforeach; ?>
+            </details>
+        <?php endif; ?>
+    <?php endif; ?>
+</section>

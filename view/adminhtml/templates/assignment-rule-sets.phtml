@@ -1,0 +1,263 @@
+<?php
+/** @var \KramKit\EuProductSafety\Block\Adminhtml\ImportWorkspace $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$data = $block->getData('workspace');
+$candidate = $data['candidate'];
+$candidateId = (int)($candidate['job_id'] ?? 0);
+$library = ['rule_sets' => 1] + ($candidateId ? ['candidate' => $candidateId] : []);
+$params = $library;
+?>
+<?php if (isset($data['items'])): ?>
+    <h2><?= $escaper->escapeHtml(__('Assignment rule sets')) ?></h2>
+    <?php if ($candidateId): ?>
+        <p><?= $escaper->escapeHtml(__('Choose a rule set to review against import #%1.', $candidateId)) ?>
+            <a href="<?= $escaper->escapeUrl($block->getUrl('*/*/index', ['id' => $candidateId])) ?>">
+                <?= $escaper->escapeHtml(__('Return to import')) ?>
+            </a>
+        </p>
+    <?php endif; ?>
+    <div class="kk-import-table">
+        <table class="data-grid">
+            <thead><tr>
+                <?php foreach ([__('Name'), __('Store view'), __('Current revision'), __('Owner')] as $title): ?>
+                    <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml($title) ?></th>
+                <?php endforeach; ?>
+            </tr></thead>
+            <tbody>
+            <?php foreach ($data['items'] as $item): ?>
+                <tr>
+                    <td><a href="<?= $escaper->escapeUrl($block->getUrl('*/*/index', [
+                        'rule_set' => $item['set_id'],
+                    ] + ($candidateId ? ['candidate' => $candidateId] : []))) ?>">
+                        <?= $escaper->escapeHtml($item['name']) ?>
+                    </a></td>
+                    <td><?= $escaper->escapeHtml($data['stores'][$item['store_id']]['label']
+                        ?? __('Store view #%1', $item['store_id'])) ?></td>
+                    <td><?= (int)$item['head_revision'] ?></td>
+                    <td><?= $escaper->escapeHtml(__('Admin #%1', $item['owner_id'])) ?></td>
+                </tr>
+            <?php endforeach; ?>
+            <?php if (!$data['items']): ?>
+                <tr><td colspan="4"><?= $escaper->escapeHtml(__('No assignment rule sets on this page.')) ?></td></tr>
+            <?php endif; ?>
+            </tbody>
+        </table>
+    </div>
+<?php else: ?>
+    <?php
+    $set = $data['set'];
+    $selected = $data['selected'];
+    $revision = (int)$selected['revision'];
+    $head = (int)$set['head_revision'];
+    $definition = $selected['definition'];
+    $isCatalog = $definition['catalog_attribute'] !== '';
+    $setParams = ['rule_set' => (int)$set['set_id']];
+    $formKey = $block->getFormKey();
+    $params = $setParams + ['revision' => $revision]
+        + ($candidateId ? ['candidate' => $candidateId] : [])
+        + ($data['against'] ? ['against' => $data['against']] : []);
+    ?>
+    <p><a href="<?= $escaper->escapeUrl($block->getUrl('*/*/index', $library)) ?>">
+        <?= $escaper->escapeHtml($candidateId ? __('Choose another rule set') : __('All assignment rule sets')) ?>
+    </a></p>
+    <h2><?= $escaper->escapeHtml(__('%1 · Revision %2', $set['name'], $revision)) ?></h2>
+    <p><?= $escaper->escapeHtml(__(
+        'Store view %1 · Locale %2 · Created by admin #%3 on %4 UTC',
+        $definition['store_code'],
+        $definition['locale'],
+        $set['owner_id'],
+        $set['created_at']
+    )) ?></p>
+    <?php if ($revision === $head): ?>
+        <p><?= $escaper->escapeHtml(__('Current revision')) ?></p>
+    <?php else: ?>
+        <p><a href="<?= $escaper->escapeUrl($block->getUrl('*/*/index', $setParams)) ?>">
+            <?= $escaper->escapeHtml(__('Open current revision %1', $head)) ?>
+        </a></p>
+    <?php endif; ?>
+    <p><?= $escaper->escapeHtml(__('Saved by admin #%1 on %2 UTC.', $selected['author_id'], $selected['created_at'])) ?>
+        <?= $escaper->escapeHtml($selected['comment']) ?></p>
+    <h3><?= $escaper->escapeHtml(__('Saved definition')) ?></h3>
+    <?php if ($isCatalog): ?>
+        <p><?= $escaper->escapeHtml(__('Catalog source · Public ID attribute %1', $definition['catalog_attribute'])) ?>
+            <?= $definition['sku_prefix'] !== '' ?
+                $escaper->escapeHtml(__('· SKU prefix %1', $definition['sku_prefix'])) : '' ?></p>
+    <?php else: ?>
+        <p><?= $escaper->escapeHtml(__(
+            'CSV source · SKU column %1 · Public ID column %2',
+            $definition['columns']['sku'],
+            $definition['columns']['identifier']
+        )) ?></p>
+    <?php endif; ?>
+    <p><?= $escaper->escapeHtml($definition['preserve']
+        ? __('Keep published assignments') : __('Block imports on existing published assignments')) ?></p>
+    <ol class="kk-import-definition">
+        <?php foreach ($definition['rules'] as $rule): ?>
+            <li><?= $escaper->escapeHtml($block->describeAssignment($rule)) ?></li>
+        <?php endforeach; ?>
+    </ol>
+
+    <?php if ($candidateId || $data['against']): ?>
+        <h3><?= $escaper->escapeHtml($candidateId ?
+            __('Changes from revision %1 to import #%2', $head, $candidateId)
+            : __('Changes from revision %1 to revision %2', $data['against'], $revision)) ?></h3>
+        <?php if ($data['impact']): ?>
+            <?php $impact = $data['impact']; ?>
+            <h4><?= $escaper->escapeHtml(__('Saved preview results · Import #%1 to #%2', $impact['before'], $impact['after'])) ?></h4>
+            <p><?= $escaper->escapeHtml(__(
+                '%1 changed assignments · %2 unchanged · %3 added SKUs · %4 removed SKUs',
+                $impact['changed'],
+                $impact['same'],
+                $impact['added'],
+                $impact['removed']
+            )) ?></p>
+            <?php if ($impact['examples']): ?>
+                <p><?= $escaper->escapeHtml(__('Changed SKU examples: %1', implode(', ', $impact['examples']))) ?></p>
+            <?php endif; ?>
+            <p><?= $escaper->escapeHtml(__(
+                'Results include catalog, identifier and template changes between previews. No publications are changed here.'
+            )) ?></p>
+        <?php else: ?>
+            <p><?= $escaper->escapeHtml(__('Assignment counts require two completed source previews.')) ?></p>
+        <?php endif; ?>
+        <?php if ($data['changes']): ?>
+            <div class="kk-import-table">
+                <table class="data-grid">
+                    <thead><tr>
+                        <?php foreach ([__('Setting'), __('Before'), __('After')] as $title): ?>
+                            <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml($title) ?></th>
+                        <?php endforeach; ?>
+                    </tr></thead>
+                    <tbody>
+                    <?php foreach ($data['changes'] as $change): ?>
+                        <tr>
+                            <th scope="row"><?= $escaper->escapeHtml($block->changeLabel($change['field'])) ?></th>
+                            <td><?= $escaper->escapeHtml($block->changeValue($change['before'])) ?></td>
+                            <td><?= $escaper->escapeHtml($block->changeValue($change['after'])) ?></td>
+                        </tr>
+                    <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        <?php else: ?>
+            <p><?= $escaper->escapeHtml(__('The definitions are identical.')) ?></p>
+        <?php endif; ?>
+    <?php endif; ?>
+
+    <?php if ($candidateId): ?>
+        <form class="kk-import-rule-action" action="<?= $escaper->escapeUrl($block->getUrl('*/*/saverules')) ?>"
+              method="post">
+            <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($formKey) ?>">
+            <input type="hidden" name="job_id" value="<?= (int)$candidateId ?>">
+            <input type="hidden" name="rule_set" value="<?= (int)$set['set_id'] ?>">
+            <input type="hidden" name="expected_revision" value="<?= (int)$head ?>">
+            <label><?= $escaper->escapeHtml(__('Revision comment')) ?>
+                <input name="comment" maxlength="500" required>
+            </label>
+            <button type="submit" class="action-primary"><?= $escaper->escapeHtml(__('Save as new revision')) ?></button>
+        </form>
+    <?php elseif ($block->canEdit()): ?>
+        <?php if (!empty($data['stores'][$set['store_id']]['active'])): ?>
+            <form class="kk-import-rule-action" action="<?= $escaper->escapeUrl($block->getUrl('*/*/launchrules')) ?>"
+                  method="post" enctype="multipart/form-data">
+                <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($formKey) ?>">
+                <input type="hidden" name="rule_set" value="<?= (int)$set['set_id'] ?>">
+                <input type="hidden" name="revision" value="<?= (int)$revision ?>">
+                <p><?= $escaper->escapeHtml(__('The new preview uses this definition and current template revisions.')) ?></p>
+                <?php if (!$isCatalog): ?>
+                    <label><?= $escaper->escapeHtml(__('CSV file')) ?>
+                        <input type="file" name="csv" accept=".csv,text/csv" required>
+                    </label>
+                <?php endif; ?>
+                <button type="submit" class="action-primary">
+                    <?= $escaper->escapeHtml(__('Create preview from revision %1', $revision)) ?>
+                </button>
+            </form>
+        <?php endif; ?>
+        <p><a href="<?= $escaper->escapeUrl($block->getUrl('*/*/index', [
+            'copy_set' => $set['set_id'], 'copy_revision' => $revision,
+        ])) ?>"><?= $escaper->escapeHtml(__('Edit a copy in a new preview')) ?></a></p>
+        <?php if ($revision < $head && !empty($data['stores'][$set['store_id']]['active'])): ?>
+            <details>
+                <summary><?= $escaper->escapeHtml(__('Restore this definition')) ?></summary>
+                <form class="kk-import-rule-action"
+                      action="<?= $escaper->escapeUrl($block->getUrl('*/*/restorerules')) ?>" method="post">
+                    <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($formKey) ?>">
+                    <input type="hidden" name="rule_set" value="<?= (int)$set['set_id'] ?>">
+                    <input type="hidden" name="revision" value="<?= (int)$revision ?>">
+                    <input type="hidden" name="expected_revision" value="<?= (int)$head ?>">
+                    <label><?= $escaper->escapeHtml(__('Revision comment')) ?>
+                        <input name="comment" maxlength="500" required>
+                    </label>
+                    <button type="submit">
+                        <?= $escaper->escapeHtml(__('Restore revision %1 as a new revision', $revision)) ?>
+                    </button>
+                </form>
+            </details>
+        <?php endif; ?>
+    <?php endif; ?>
+
+    <h3><?= $escaper->escapeHtml(__('Revision history')) ?></h3>
+    <div class="kk-import-table">
+        <table class="data-grid">
+            <thead><tr>
+                <?php $columns = [__('Revision'), __('Author'), __('Saved (UTC)'), __('Comment'), __('Source')]; ?>
+                <?php foreach ($columns as $title): ?>
+                    <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml($title) ?></th>
+                <?php endforeach; ?>
+                <?php if (!$candidateId): ?>
+                    <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('Compare')) ?></th>
+                <?php endif; ?>
+            </tr></thead>
+            <tbody>
+            <?php foreach ($data['history'] as $entry): ?>
+                <?php $number = (int)$entry['revision']; ?>
+                <tr>
+                    <td>
+                        <a href="<?= $escaper->escapeUrl($block->getUrl('*/*/index', $setParams + ['revision' => $number])) ?>"
+                           aria-current="<?= $revision === $number ? 'page' : 'false' ?>"><?= (int)$number ?></a>
+                    </td>
+                    <td><?= $escaper->escapeHtml(__('Admin #%1', $entry['author_id'])) ?></td>
+                    <td><?= $escaper->escapeHtml($entry['created_at']) ?></td>
+                    <td><?= $escaper->escapeHtml($entry['comment']) ?></td>
+                    <td>
+                        <?php if ($entry['source_job_id']): ?>
+                            <?php $link = $block->getUrl('*/*/index', ['id' => $entry['source_job_id']]); ?>
+                            <a href="<?= $escaper->escapeUrl($link) ?>">
+                                <?= $escaper->escapeHtml(__('Import #%1', $entry['source_job_id'])) ?>
+                            </a>
+                        <?php elseif ($entry['restored_from']): ?>
+                            <a href="<?= $escaper->escapeUrl($block->getUrl('*/*/index', $setParams + [
+                                'revision' => $entry['restored_from'],
+                            ])) ?>"><?= $escaper->escapeHtml(__('Restored revision %1', $entry['restored_from'])) ?></a>
+                        <?php endif; ?>
+                    </td>
+                    <?php if (!$candidateId): ?>
+                        <td>
+                            <?php if ($revision !== $number): ?>
+                                <a href="<?= $escaper->escapeUrl($block->getUrl('*/*/index', $setParams + [
+                                    'revision' => $revision, 'against' => $number, 'p' => $data['page'],
+                                ])) ?>"><?= $escaper->escapeHtml(__('Compare with revision %1', $number)) ?></a>
+                            <?php endif; ?>
+                        </td>
+                    <?php endif; ?>
+                </tr>
+            <?php endforeach; ?>
+            </tbody>
+        </table>
+    </div>
+<?php endif; ?>
+<?php if ($data['page'] > 1 || $data['next']): ?>
+    <nav class="kk-import-actions" aria-label="<?= $escaper->escapeHtmlAttr(__('Page navigation')) ?>">
+        <?php if ($data['page'] > 1): ?>
+            <a href="<?= $escaper->escapeUrl($block->getUrl('*/*/index', $params + ['p' => $data['page'] - 1])) ?>">
+                <?= $escaper->escapeHtml(__('Previous')) ?>
+            </a>
+        <?php endif; ?>
+        <?php if ($data['next']): ?>
+            <a href="<?= $escaper->escapeUrl($block->getUrl('*/*/index', $params + ['p' => $data['page'] + 1])) ?>">
+                <?= $escaper->escapeHtml(__('Next')) ?>
+            </a>
+        <?php endif; ?>
+    </nav>
+<?php endif; ?>

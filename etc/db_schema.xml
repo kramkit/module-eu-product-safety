@@ -1,0 +1,239 @@
+<?xml version="1.0"?>
+<schema xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:Setup/Declaration/Schema/etc/schema.xsd">
+    <table name="kramkit_safety_profile" resource="default" engine="innodb" comment="Product Safety Profiles">
+        <column xsi:type="int" name="profile_id" unsigned="true" nullable="false" identity="true" comment="Profile ID"/>
+        <column xsi:type="smallint" name="store_id" unsigned="true" nullable="false" comment="Store View ID"/>
+        <column xsi:type="varchar" name="label" length="255" nullable="false" comment="Internal Label"/>
+        <column xsi:type="int" name="revision" unsigned="true" nullable="false" default="0" comment="Latest Revision"/>
+        <column xsi:type="int" name="live_revision" unsigned="true" nullable="true" comment="Published Revision"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="profile_id"/></constraint>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_SAFETY_PROFILE_STORE_ID_STORE_STORE_ID" table="kramkit_safety_profile" column="store_id" referenceTable="store" referenceColumn="store_id" onDelete="CASCADE"/>
+    </table>
+    <table name="kramkit_safety_revision" resource="default" engine="innodb" comment="Product Safety Review History">
+        <column xsi:type="int" name="profile_id" unsigned="true" nullable="false" comment="Profile ID"/>
+        <column xsi:type="int" name="revision" unsigned="true" nullable="false" comment="Revision"/>
+        <column xsi:type="varchar" name="action" length="16" nullable="false" comment="Decision"/>
+        <column xsi:type="int" name="actor_id" unsigned="true" nullable="false" comment="Admin User ID"/>
+        <column xsi:type="timestamp" name="created_at" nullable="false" default="CURRENT_TIMESTAMP" on_update="false" comment="Decision Time"/>
+        <column xsi:type="mediumtext" name="snapshot" nullable="false" comment="Profile and Catalog Evidence"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="profile_id"/><column name="revision"/></constraint>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_SAFETY_REVISION_PROFILE_ID_KRAMKIT_SAFETY_PROFILE_ID" table="kramkit_safety_revision" column="profile_id" referenceTable="kramkit_safety_profile" referenceColumn="profile_id" onDelete="CASCADE"/>
+    </table>
+    <table name="kramkit_safety_offer" resource="default" engine="innodb" comment="Published Product Safety Information">
+        <column xsi:type="smallint" name="store_id" unsigned="true" nullable="false" comment="Store View ID"/>
+        <column xsi:type="int" name="product_id" unsigned="true" nullable="false" comment="Product ID"/>
+        <column xsi:type="int" name="profile_id" unsigned="true" nullable="false" comment="Profile ID"/>
+        <column xsi:type="int" name="revision" unsigned="true" nullable="false" comment="Published Revision"/>
+        <column xsi:type="mediumtext" name="content" nullable="false" comment="Public Fields and Product Identity"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="store_id"/><column name="product_id"/></constraint>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_SAFETY_OFFER_PROFILE_ID_KRAMKIT_SAFETY_PROFILE_ID" table="kramkit_safety_offer" column="profile_id" referenceTable="kramkit_safety_profile" referenceColumn="profile_id" onDelete="CASCADE"/>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_SAFETY_OFFER_PRODUCT_ID_CATALOG_PRODUCT_ENTITY_ENTITY_ID" table="kramkit_safety_offer" column="product_id" referenceTable="catalog_product_entity" referenceColumn="entity_id" onDelete="CASCADE"/>
+    </table>
+    <table name="kramkit_safety_import_job" resource="default" engine="innodb" comment="Product Safety Import Jobs">
+        <column xsi:type="int" name="job_id" unsigned="true" nullable="false" identity="true" comment="Job ID"/>
+        <column xsi:type="varchar" name="fingerprint" length="64" nullable="false" comment="Replay Fingerprint"/>
+        <column xsi:type="smallint" name="store_id" unsigned="true" nullable="false" comment="Store View ID"/>
+        <column xsi:type="int" name="actor_id" unsigned="true" nullable="false" comment="Administrator Who Created the Job"/>
+        <column xsi:type="timestamp" name="created_at" nullable="false" default="CURRENT_TIMESTAMP" on_update="false" comment="Creation Time"/>
+        <column xsi:type="varchar" name="status" length="16" nullable="false" default="preview" comment="Job Status"/>
+        <column xsi:type="int" name="preview_cursor" unsigned="true" nullable="false" default="0" comment="Last Previewed CSV Record"/>
+        <column xsi:type="int" name="row_count" unsigned="true" nullable="false" comment="Total CSV Records"/>
+        <column xsi:type="mediumtext" name="settings" nullable="false" comment="Column Map and Pinned Rule Sources"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="job_id"/></constraint>
+        <constraint xsi:type="unique" referenceId="KRAMKIT_SAFETY_IMPORT_JOB_FINGERPRINT"><column name="fingerprint"/></constraint>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_SAFETY_IMPORT_JOB_STORE_ID_STORE_STORE_ID" table="kramkit_safety_import_job" column="store_id" referenceTable="store" referenceColumn="store_id" onDelete="CASCADE"/>
+    </table>
+    <table name="kramkit_safety_import_row" resource="default" engine="innodb" comment="Product Safety Import Rows">
+        <column xsi:type="int" name="job_id" unsigned="true" nullable="false" comment="Import Job ID"/>
+        <column xsi:type="int" name="row_number" unsigned="true" nullable="false" comment="CSV Record Number"/>
+        <column xsi:type="varchar" name="sku" length="64" nullable="false" comment="Product SKU"/>
+        <column xsi:type="varchar" name="identifier" length="255" nullable="false" comment="Public Product Identifier"/>
+        <column xsi:type="varchar" name="sku_key" length="64" nullable="true" comment="Case Folded SKU Fingerprint"/>
+        <column xsi:type="varchar" name="issue" length="255" nullable="true" comment="Issue Code or Diagnostic"/>
+        <column xsi:type="smallint" name="rule_position" unsigned="true" nullable="true" comment="Winning Rule Position"/>
+        <column xsi:type="mediumtext" name="match_trace" nullable="true" comment="Matching Rule and Condition Positions"/>
+        <column xsi:type="varchar" name="signature" length="64" nullable="true" comment="Preview Product and Rule Signature"/>
+        <column xsi:type="int" name="profile_id" unsigned="true" nullable="true" comment="Created Draft Profile ID"/>
+        <column xsi:type="int" name="preserved_profile_id" unsigned="true" nullable="true" comment="Preserved Publication Owner"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="job_id"/><column name="row_number"/></constraint>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_SAFETY_IMPORT_ROW_JOB_ID_KRAMKIT_SAFETY_IMPORT_JOB_JOB_ID" table="kramkit_safety_import_row" column="job_id" referenceTable="kramkit_safety_import_job" referenceColumn="job_id" onDelete="CASCADE"/>
+        <index referenceId="KRAMKIT_SAFETY_IMPORT_ROW_JOB_ID_SKU_KEY" indexType="btree"><column name="job_id"/><column name="sku_key"/></index>
+        <index referenceId="KRAMKIT_SAFETY_IMPORT_ROW_JOB_ID_PROFILE_ID_ROW_NUMBER" indexType="btree"><column name="job_id"/><column name="profile_id"/><column name="row_number"/></index>
+        <index referenceId="KRAMKIT_SAFETY_IMP_ROW_JOB_ID_RULE_POS_PROFILE_ID_ROW_NO" indexType="btree"><column name="job_id"/><column name="rule_position"/><column name="profile_id"/><column name="row_number"/></index>
+    </table>
+    <table name="kramkit_safety_import_rule_set" resource="default" engine="innodb" comment="Named Import Assignment Rule Sets">
+        <column xsi:type="int" name="set_id" unsigned="true" nullable="false" identity="true" comment="Rule Set ID"/>
+        <column xsi:type="smallint" name="store_id" unsigned="true" nullable="false" comment="Owning Store View ID"/>
+        <column xsi:type="varchar" name="name" length="120" nullable="false" comment="Rule Set Name"/>
+        <column xsi:type="int" name="owner_id" unsigned="true" nullable="false" comment="Creating Administrator ID"/>
+        <column xsi:type="int" name="head_revision" unsigned="true" nullable="false" comment="Current Revision Number"/>
+        <column xsi:type="timestamp" name="created_at" nullable="false" default="CURRENT_TIMESTAMP" on_update="false" comment="Creation Time"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="set_id"/></constraint>
+        <constraint xsi:type="unique" referenceId="KRAMKIT_SAFETY_IMPORT_RULE_SET_STORE_ID_NAME"><column name="store_id"/><column name="name"/></constraint>
+    </table>
+    <table name="kramkit_safety_import_rule_revision" resource="default" engine="innodb" comment="Immutable Import Assignment Rule Set Revisions">
+        <column xsi:type="int" name="set_id" unsigned="true" nullable="false" comment="Rule Set ID"/>
+        <column xsi:type="int" name="revision" unsigned="true" nullable="false" comment="Revision Number"/>
+        <column xsi:type="int" name="author_id" unsigned="true" nullable="false" comment="Reviewing Administrator ID"/>
+        <column xsi:type="timestamp" name="created_at" nullable="false" default="CURRENT_TIMESTAMP" on_update="false" comment="Creation Time"/>
+        <column xsi:type="varchar" name="comment" length="500" nullable="false" comment="Revision Comment"/>
+        <column xsi:type="mediumtext" name="definition" nullable="false" comment="Assignment Definition and Source Settings"/>
+        <column xsi:type="int" name="source_job_id" unsigned="true" nullable="true" comment="Reviewed Import Job ID"/>
+        <column xsi:type="int" name="restored_from" unsigned="true" nullable="true" comment="Restored Revision Number"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="set_id"/><column name="revision"/></constraint>
+        <constraint xsi:type="foreign" referenceId="FK_A7A66080A19CB4CBC1C91064C0D53991" table="kramkit_safety_import_rule_revision" column="set_id" referenceTable="kramkit_safety_import_rule_set" referenceColumn="set_id" onDelete="CASCADE"/>
+    </table>
+    <table name="kramkit_safety_library_item" resource="default" engine="innodb" comment="Product Safety Library Entries">
+        <column xsi:type="int" name="item_id" unsigned="true" nullable="false" identity="true" comment="Library Entry ID"/>
+        <column xsi:type="varchar" name="kind" length="16" nullable="false" comment="Library Entry Type"/>
+        <column xsi:type="int" name="latest_version" unsigned="true" nullable="false" default="0" comment="Latest Version Number"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="item_id"/></constraint>
+        <index referenceId="KRAMKIT_SAFETY_LIBRARY_KIND_ITEM" indexType="btree"><column name="kind"/><column name="item_id"/></index>
+    </table>
+    <table name="kramkit_safety_library_version" resource="default" engine="innodb" comment="Product Safety Library Versions">
+        <column xsi:type="int" name="version_id" unsigned="true" nullable="false" identity="true" comment="Pinned Version ID"/>
+        <column xsi:type="int" name="item_id" unsigned="true" nullable="false" comment="Library Entry ID"/>
+        <column xsi:type="int" name="version" unsigned="true" nullable="false" comment="Version Number"/>
+        <column xsi:type="varchar" name="label" length="255" nullable="false" comment="Version Label"/>
+        <column xsi:type="text" name="payload" nullable="false" comment="Version Content"/>
+        <column xsi:type="smallint" name="store_id" unsigned="true" nullable="true" comment="Document Store View"/>
+        <column xsi:type="varchar" name="locale" length="32" nullable="true" comment="Document Locale"/>
+        <column xsi:type="varchar" name="policy" length="16" nullable="false" comment="Access Policy"/>
+        <column xsi:type="varchar" name="status" length="16" nullable="false" comment="Review Status"/>
+        <column xsi:type="int" name="actor_id" unsigned="true" nullable="false" comment="Created by Admin User ID"/>
+        <column xsi:type="timestamp" name="created_at" nullable="false" default="CURRENT_TIMESTAMP" on_update="false" comment="Created Time"/>
+        <column xsi:type="int" name="approved_by" unsigned="true" nullable="true" comment="Approved by Admin User ID"/>
+        <column xsi:type="timestamp" name="approved_at" nullable="true" on_update="false" comment="Approval Time"/>
+        <column xsi:type="int" name="revoked_by" unsigned="true" nullable="true" comment="Revoked by Admin User ID"/>
+        <column xsi:type="timestamp" name="revoked_at" nullable="true" on_update="false" comment="Revocation Time"/>
+        <column xsi:type="varchar" name="revocation_reason" length="255" nullable="true" comment="Revocation Reason"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="version_id"/></constraint>
+        <constraint xsi:type="unique" referenceId="KRAMKIT_SAFETY_LIBRARY_ITEM_VERSION"><column name="item_id"/><column name="version"/></constraint>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_SAFETY_LIBRARY_VERSION_ITEM_FK" table="kramkit_safety_library_version" column="item_id" referenceTable="kramkit_safety_library_item" referenceColumn="item_id" onDelete="CASCADE"/>
+        <index referenceId="KRAMKIT_SAFETY_LIBRARY_SCOPE_STATUS" indexType="btree"><column name="store_id"/><column name="locale"/><column name="status"/></index>
+    </table>
+    <table name="kramkit_safety_library_profile_ref" resource="default" engine="innodb" comment="Profile Revision Library References">
+        <column xsi:type="int" name="profile_id" unsigned="true" nullable="false" comment="Profile ID"/>
+        <column xsi:type="int" name="revision" unsigned="true" nullable="false" comment="Profile Revision"/>
+        <column xsi:type="int" name="version_id" unsigned="true" nullable="false" comment="Pinned Library Version ID"/>
+        <column xsi:type="varchar" name="kind" length="16" nullable="false" comment="Expected Library Entry Type"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="profile_id"/><column name="revision"/><column name="version_id"/><column name="kind"/></constraint>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_SAFETY_LIBRARY_REF_PROFILE_FK" table="kramkit_safety_library_profile_ref" column="profile_id" referenceTable="kramkit_safety_profile" referenceColumn="profile_id" onDelete="CASCADE"/>
+        <index referenceId="KRAMKIT_SAFETY_LIBRARY_REF_VERSION" indexType="btree"><column name="version_id"/><column name="kind"/></index>
+    </table>
+    <table name="kramkit_safety_case" resource="default" engine="innodb" comment="Product Safety Incident Cases">
+        <column xsi:type="int" name="case_id" unsigned="true" nullable="false" identity="true" comment="Case ID"/>
+        <column xsi:type="smallint" name="store_id" unsigned="true" nullable="false" comment="Order Store View ID"/>
+        <column xsi:type="varchar" name="title" length="120" nullable="false" comment="Case Title"/>
+        <column xsi:type="varchar" name="mode" length="8" nullable="false" comment="Case Mode"/>
+        <column xsi:type="varchar" name="status" length="8" nullable="false" comment="Case Status"/>
+        <column xsi:type="int" name="revision" unsigned="true" nullable="false" comment="Case Revision"/>
+        <column xsi:type="date" name="from_date" nullable="false" comment="First Order Date UTC"/>
+        <column xsi:type="date" name="to_date" nullable="false" comment="Last Order Date UTC"/>
+        <column xsi:type="text" name="scope" nullable="false" comment="Products Lots and Required Notice Locales"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="case_id"/></constraint>
+    </table>
+    <table name="kramkit_safety_case_event" resource="default" engine="innodb" comment="Product Safety Case History">
+        <column xsi:type="int" name="case_id" unsigned="true" nullable="false" comment="Case ID"/>
+        <column xsi:type="int" name="revision" unsigned="true" nullable="false" comment="Case Revision"/>
+        <column xsi:type="varchar" name="action" length="24" nullable="false" comment="Event Action"/>
+        <column xsi:type="int" name="actor_id" unsigned="true" nullable="false" comment="Admin User ID"/>
+        <column xsi:type="timestamp" name="created_at" nullable="false" default="CURRENT_TIMESTAMP" on_update="false" comment="Event Time"/>
+        <column xsi:type="varchar" name="detail" length="255" nullable="false" comment="Event Identifiers and State"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="case_id"/><column name="revision"/></constraint>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_SAFETY_CASE_EVENT_CASE_ID" table="kramkit_safety_case_event" column="case_id" referenceTable="kramkit_safety_case" referenceColumn="case_id" onDelete="CASCADE"/>
+    </table>
+    <table name="kramkit_safety_case_evidence" resource="default" engine="innodb" comment="Product Safety Case Evidence References">
+        <column xsi:type="int" name="evidence_id" unsigned="true" nullable="false" identity="true" comment="Evidence ID"/>
+        <column xsi:type="int" name="case_id" unsigned="true" nullable="false" comment="Case ID"/>
+        <column xsi:type="varchar" name="kind" length="24" nullable="false" comment="Evidence Kind"/>
+        <column xsi:type="varchar" name="reference" length="120" nullable="false" comment="Controlled Evidence Reference"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="evidence_id"/></constraint>
+        <constraint xsi:type="unique" referenceId="KRAMKIT_SAFETY_CASE_EVIDENCE_REFERENCE"><column name="case_id"/><column name="kind"/><column name="reference"/></constraint>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_SAFETY_CASE_EVIDENCE_CASE_ID" table="kramkit_safety_case_evidence" column="case_id" referenceTable="kramkit_safety_case" referenceColumn="case_id" onDelete="CASCADE"/>
+    </table>
+    <table name="kramkit_safety_case_item" resource="default" engine="innodb" comment="Product Safety Case Order Item Assessments">
+        <column xsi:type="int" name="case_id" unsigned="true" nullable="false" comment="Case ID"/>
+        <column xsi:type="int" name="item_id" unsigned="true" nullable="false" comment="Sales Order Item ID"/>
+        <column xsi:type="int" name="order_id" unsigned="true" nullable="false" comment="Sales Order ID"/>
+        <column xsi:type="int" name="product_id" unsigned="true" nullable="false" comment="Product ID at Matching"/>
+        <column xsi:type="varchar" name="sku" length="255" nullable="false" comment="Order SKU at Matching"/>
+        <column xsi:type="int" name="evidence_id" unsigned="true" nullable="false" comment="Evidence ID"/>
+        <column xsi:type="varchar" name="decision" length="12" nullable="false" comment="Assessment Decision"/>
+        <column xsi:type="decimal" name="affected_qty" precision="12" scale="4" unsigned="true" nullable="false" default="0" comment="Affected Quantity"/>
+        <column xsi:type="text" name="lots" nullable="false" comment="Verified Affected Lot Codes"/>
+        <column xsi:type="varchar" name="remedy" length="16" nullable="false" default="none" comment="Remedy State"/>
+        <column xsi:type="varchar" name="remedy_type" length="12" nullable="false" default="none" comment="Remedy Type"/>
+        <column xsi:type="int" name="remedy_evidence_id" unsigned="true" nullable="true" comment="Remedy Evidence ID"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="case_id"/><column name="item_id"/></constraint>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_SAFETY_CASE_ITEM_CASE_ID" table="kramkit_safety_case_item" column="case_id" referenceTable="kramkit_safety_case" referenceColumn="case_id" onDelete="CASCADE"/>
+    </table>
+    <table name="kramkit_safety_case_notice" resource="default" engine="innodb" comment="Localized Product Safety Recall Notice Drafts">
+        <column xsi:type="int" name="case_id" unsigned="true" nullable="false" comment="Case ID"/>
+        <column xsi:type="varchar" name="locale" length="8" nullable="false" comment="Notice Locale"/>
+        <column xsi:type="int" name="author_id" unsigned="true" nullable="false" comment="Last Draft Author ID"/>
+        <column xsi:type="int" name="approval_revision" unsigned="true" nullable="true" comment="Case Revision of Notice Approval"/>
+        <column xsi:type="int" name="image_evidence_id" unsigned="true" nullable="false" comment="Product Image Evidence ID"/>
+        <column xsi:type="text" name="content" nullable="false" comment="Localized Notice Content and Remedy Choices"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="case_id"/><column name="locale"/></constraint>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_SAFETY_CASE_NOTICE_CASE_ID" table="kramkit_safety_case_notice" column="case_id" referenceTable="kramkit_safety_case" referenceColumn="case_id" onDelete="CASCADE"/>
+    </table>
+    <table name="kramkit_safety_exception" resource="default" engine="innodb" comment="Reviewed Catalog Exclusions">
+        <column xsi:type="smallint" name="store_id" unsigned="true" nullable="false" comment="Store View ID"/>
+        <column xsi:type="int" name="product_id" unsigned="true" nullable="false" comment="Product ID"/>
+        <column xsi:type="varchar" name="sku" length="64" nullable="false" comment="Reviewed SKU"/>
+        <column xsi:type="int" name="actor_id" unsigned="true" nullable="false" comment="Reviewer ID"/>
+        <column xsi:type="int" name="revision" unsigned="true" nullable="false" comment="Review Revision"/>
+        <column xsi:type="date" name="until_date" nullable="false" comment="Last Excluded UTC Day"/>
+        <column xsi:type="varchar" name="reason" length="500" nullable="false" comment="Private Review Reason"/>
+        <column xsi:type="timestamp" name="updated_at" nullable="false" default="CURRENT_TIMESTAMP" on_update="true" comment="Last Review"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="store_id"/><column name="product_id"/></constraint>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_SAFETY_EXCEPTION_STORE_ID_STORE_STORE_ID" table="kramkit_safety_exception" column="store_id" referenceTable="store" referenceColumn="store_id" onDelete="CASCADE"/>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_SAFETY_EXCEPTION_PRODUCT_ID_CATALOG_PRODUCT_ENTITY_ENTITY_ID" table="kramkit_safety_exception" column="product_id" referenceTable="catalog_product_entity" referenceColumn="entity_id" onDelete="CASCADE"/>
+    </table>
+    <table name="kramkit_safety_run" resource="default" engine="innodb" comment="Coverage Review Runs">
+        <column xsi:type="int" name="run_id" unsigned="true" nullable="false" identity="true" comment="Run ID"/>
+        <column xsi:type="smallint" name="store_id" unsigned="true" nullable="false" comment="Store View ID"/>
+        <column xsi:type="smallint" name="active_store" unsigned="true" nullable="true" comment="Unique Active Store Slot"/>
+        <column xsi:type="int" name="baseline_id" unsigned="true" nullable="true" comment="Previous Complete Run"/>
+        <column xsi:type="int" name="actor_id" unsigned="true" nullable="true" comment="Admin User ID"/>
+        <column xsi:type="varchar" name="origin" length="12" nullable="false" comment="Run Origin"/>
+        <column xsi:type="varchar" name="phase" length="16" nullable="false" comment="Run Phase"/>
+        <column xsi:type="int" name="cursor_id" unsigned="true" nullable="false" default="0" comment="Committed Cursor"/>
+        <column xsi:type="int" name="ceiling" unsigned="true" nullable="false" comment="Upper Product ID"/>
+        <column xsi:type="text" name="context" nullable="false" comment="Store Settings at Start"/>
+        <column xsi:type="mediumtext" name="summary" nullable="false" comment="Counters and Reasons"/>
+        <column xsi:type="timestamp" name="started_at" nullable="false" default="CURRENT_TIMESTAMP" on_update="false" comment="Start UTC"/>
+        <column xsi:type="timestamp" name="ended_at" nullable="true" on_update="false" comment="End UTC"/>
+        <column xsi:type="varchar" name="digest_status" length="16" nullable="true" comment="Digest Delivery Status"/>
+        <column xsi:type="varchar" name="digest_authorization" length="64" nullable="true" comment="Digest Authorization Fingerprint"/>
+        <column xsi:type="smallint" name="digest_attempts" unsigned="true" nullable="false" default="0" comment="Digest Preparation Attempts"/>
+        <column xsi:type="timestamp" name="digest_due_at" nullable="true" on_update="false" comment="Digest Preparation or Recovery Time UTC"/>
+        <column xsi:type="timestamp" name="digest_updated_at" nullable="true" on_update="false" comment="Digest Last Status Change UTC"/>
+        <column xsi:type="varchar" name="digest_reason" length="32" nullable="true" comment="Digest Status Reason Code"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="run_id"/></constraint>
+        <constraint xsi:type="unique" referenceId="KRAMKIT_SAFETY_RUN_ACTIVE_STORE"><column name="active_store"/></constraint>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_SAFETY_RUN_STORE_ID_STORE_STORE_ID" table="kramkit_safety_run" column="store_id" referenceTable="store" referenceColumn="store_id" onDelete="CASCADE"/>
+        <index referenceId="KRAMKIT_SAFETY_RUN_STORE_ID_PHASE_RUN_ID" indexType="btree"><column name="store_id"/><column name="phase"/><column name="run_id"/></index>
+        <index referenceId="KRAMKIT_SAFETY_RUN_STORE_ID_DIGEST_STATUS_DIGEST_DUE_AT" indexType="btree"><column name="store_id"/><column name="digest_status"/><column name="digest_due_at"/></index>
+    </table>
+    <table name="kramkit_safety_result" resource="default" engine="innodb" comment="Coverage Findings and Transitions">
+        <column xsi:type="int" name="run_id" unsigned="true" nullable="false" comment="Run ID"/>
+        <column xsi:type="int" name="product_id" unsigned="true" nullable="false" comment="Observed Product ID"/>
+        <column xsi:type="varchar" name="sku" length="64" nullable="false" comment="Observed SKU"/>
+        <column xsi:type="varchar" name="prior_sku" length="64" nullable="true" comment="Previous SKU"/>
+        <column xsi:type="varchar" name="outcome" length="12" nullable="false" comment="Finding Status"/>
+        <column xsi:type="varchar" name="transition" length="12" nullable="false" comment="Change Since Baseline"/>
+        <column xsi:type="text" name="issues" nullable="false" comment="Issue Codes"/>
+        <column xsi:type="text" name="prior_issues" nullable="true" comment="Previous Issue Codes"/>
+        <column xsi:type="mediumtext" name="components" nullable="true" comment="Affected Component SKUs"/>
+        <column xsi:type="int" name="profile_id" unsigned="true" nullable="true" comment="Published Profile"/>
+        <column xsi:type="int" name="revision" unsigned="true" nullable="true" comment="Published Revision"/>
+        <column xsi:type="date" name="until_date" nullable="true" comment="Exclusion End"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="run_id"/><column name="product_id"/></constraint>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_SAFETY_RESULT_RUN_ID_KRAMKIT_SAFETY_RUN_RUN_ID" table="kramkit_safety_result" column="run_id" referenceTable="kramkit_safety_run" referenceColumn="run_id" onDelete="CASCADE"/>
+        <index referenceId="KRAMKIT_SAFETY_RESULT_RUN_ID_TRANSITION_PRODUCT_ID" indexType="btree"><column name="run_id"/><column name="transition"/><column name="product_id"/></index>
+        <index referenceId="KRAMKIT_SAFETY_RESULT_RUN_ID_OUTCOME_PRODUCT_ID" indexType="btree"><column name="run_id"/><column name="outcome"/><column name="product_id"/></index>
+        <index referenceId="KRAMKIT_SAFETY_RESULT_RUN_ID_SKU" indexType="btree"><column name="run_id"/><column name="sku"/></index>
+    </table>
+</schema>

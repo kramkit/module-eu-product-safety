@@ -1,0 +1,463 @@
+<?php
+/**
+ * @var \KramKit\EuProductSafety\Block\Adminhtml\Incident $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+use KramKit\EuProductSafety\Model\Incident\Input;
+use KramKit\EuProductSafety\Model\Incident\Impact;
+use KramKit\EuProductSafety\Model\Incident\Records;
+
+$data = $block->view();
+$head = $data['head'] ?? null;
+$id = (int)($head['case_id'] ?? 0);
+$revision = (int)($head['revision'] ?? 0);
+$open = ($head['status'] ?? null) === 'open';
+$manage = $data['can_manage'];
+$page = $data['page'];
+$url = static fn(array $params = []): string => $block->getUrl('*/*/index', $params);
+$post = static function (string $action) use ($block, $escaper, $id, $revision): void {
+    ?>
+    <form action="<?= $escaper->escapeUrl($block->getUrl('*/*/update')) ?>" method="post">
+        <?= $block->getBlockHtml('formkey') ?>
+        <input type="hidden" name="case_id" value="<?= $escaper->escapeHtmlAttr($id) ?>">
+        <input type="hidden" name="revision" value="<?= $escaper->escapeHtmlAttr($revision) ?>">
+        <input type="hidden" name="decision_action" value="<?= $escaper->escapeHtmlAttr($action) ?>">
+    <?php
+};
+$pager = static function (array $params, string $key, int $current, bool $next) use ($escaper, $url): void {
+    if ($current === 1 && !$next) {
+        return;
+    }
+    ?>
+    <nav class="incident-nav" aria-label="<?= $escaper->escapeHtmlAttr(__('Pagination')) ?>">
+        <?php if ($current > 1): ?>
+            <a href="<?= $escaper->escapeUrl($url([$key => $current - 1] + $params)) ?>"><?= $escaper->escapeHtml(__('Previous page')) ?></a>
+        <?php endif; ?>
+        <?php if ($next): ?>
+            <a href="<?= $escaper->escapeUrl($url([$key => $current + 1] + $params)) ?>"><?= $escaper->escapeHtml(__('Next page')) ?></a>
+        <?php endif; ?>
+    </nav>
+    <?php
+};
+$evidenceKinds = [
+    'traceability' => __('Lot or order traceability'),
+    'safety_assessment' => __('Safety assessment'),
+    'product_image' => __('Product image'),
+    'remedy' => __('Remedy record'),
+    'authority' => __('Authority record'),
+];
+$statuses = [
+    'open' => __('Open'), 'closed' => __('Closed'), 'drill' => __('Drill'), 'incident' => __('Incident'),
+    'affected' => __('Affected'), 'excluded' => __('Excluded'), 'none' => __('None'),
+    'requested' => __('Requested'), 'in_progress' => __('In progress'),
+    'completed' => __('Completed'), 'withdrawn' => __('Withdrawn'),
+    'repair' => __('Repair'), 'replacement' => __('Replacement'), 'refund' => __('Refund'),
+];
+$evidenceField = static function (string $name, $label, array $kinds, int $selected = 0) use ($data, $escaper): void {
+    ?>
+    <label for="<?= $escaper->escapeHtmlAttr($name) ?>"><?= $escaper->escapeHtml($label) ?></label>
+    <select class="admin__control-select" required id="<?= $escaper->escapeHtmlAttr($name) ?>" name="fields[<?= $escaper->escapeHtmlAttr($name) ?>]">
+        <option value=""><?= $escaper->escapeHtml(__('Choose a case evidence reference')) ?></option>
+        <?php foreach ($data['evidence'] as $row): ?>
+            <?php if (in_array($row['kind'], $kinds, true)): ?>
+                <option value="<?= $escaper->escapeHtmlAttr($row['evidence_id']) ?>" <?= $selected === (int)$row['evidence_id'] ? 'selected' : '' ?>>
+                    <?= $escaper->escapeHtml($row['reference']) ?>
+                </option>
+            <?php endif; ?>
+        <?php endforeach; ?>
+    </select>
+    <?php
+};
+$noticeFields = [
+    'headline' => __('Localized headline'),
+    'product_name' => __('Product name'),
+    'brand' => __('Brand'),
+    'identification' => __('Product identifiers and where to find them'),
+    'sold' => __('When, where and by whom the product was sold, if available'),
+    'hazard' => __('Hazard and potential harm'),
+    'instructions' => __('What consumers should do, including when to stop use'),
+    'remedy_details' => __('Available remedies and how to get them'),
+    'contact' => __('Free phone number or interactive public support channel'),
+    'share' => __('Encouragement to share the recall, if appropriate'),
+    'exception_reason' => __('Internal reason for offering a single remedy, if applicable'),
+];
+?>
+<div class="kramkit-safety-incident">
+    <p><?= $escaper->escapeHtml(__('Order matching, case tracking and notice review take place inside Magento Admin. External delivery is disabled in both case modes.')) ?></p>
+    <?php if (isset($data['error'])): ?>
+        <p class="message message-error"><?= $escaper->escapeHtml($data['error']) ?></p>
+        <a href="<?= $escaper->escapeUrl($url()) ?>"><?= $escaper->escapeHtml(__('Back to cases')) ?></a>
+    <?php elseif (isset($data['cases'])): ?>
+        <?php if ($manage): ?>
+            <a class="action-default primary" href="<?= $escaper->escapeUrl($url(['new' => 1])) ?>"><?= $escaper->escapeHtml(__('New case')) ?></a>
+        <?php endif; ?>
+        <section>
+            <h2><?= $escaper->escapeHtml(__('Cases')) ?></h2>
+            <?php if (!$data['cases']): ?>
+                <p><?= $escaper->escapeHtml(__('No cases found on this page.')) ?></p>
+            <?php else: ?>
+                <div class="incident-grid">
+                    <table class="data-grid">
+                        <thead><tr>
+                            <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Case')) ?></th>
+                            <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Mode')) ?></th>
+                            <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Store view')) ?></th>
+                            <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Status')) ?></th>
+                        </tr></thead>
+                        <tbody>
+                        <?php foreach (array_slice($data['cases'], 0, Records::PAGE_SIZE) as $case): ?>
+                            <tr>
+                                <td><a href="<?= $escaper->escapeUrl($url(['id' => (int)$case['case_id']])) ?>"><?= $escaper->escapeHtml($case['title']) ?></a></td>
+                                <td><?= $escaper->escapeHtml($statuses[$case['mode']]) ?></td>
+                                <td><?= $escaper->escapeHtml($data['stores'][$case['store_id']] ?? __('Store view %1', $case['store_id'])) ?></td>
+                                <td><?= $escaper->escapeHtml($statuses[$case['status']]) ?></td>
+                            </tr>
+                        <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+            <?php endif; ?>
+            <?php $pager([], 'p', $page, count($data['cases']) > Records::PAGE_SIZE); ?>
+        </section>
+    <?php else: ?>
+        <nav class="incident-nav" aria-label="<?= $escaper->escapeHtmlAttr(__('Case navigation')) ?>">
+            <a href="<?= $escaper->escapeUrl($url()) ?>"><?= $escaper->escapeHtml(__('Back to cases')) ?></a>
+            <?php if ($head): ?>
+                <a href="#incident-impact"><?= $escaper->escapeHtml(__('Order preview')) ?></a>
+                <a href="#incident-evidence"><?= $escaper->escapeHtml(__('Evidence')) ?></a>
+                <a href="#incident-notice"><?= $escaper->escapeHtml(__('Notices')) ?></a>
+                <a href="#incident-history"><?= $escaper->escapeHtml(__('History')) ?></a>
+            <?php endif; ?>
+        </nav>
+        <section>
+            <h2><?= $escaper->escapeHtml($head ? $head['title'] : __('New case')) ?></h2>
+            <?php if ($head): ?>
+                <p><?= $escaper->escapeHtml(__('Case %1 · %2 · %3 · Revision %4', $id, $statuses[$head['mode']], $statuses[$head['status']], $revision)) ?></p>
+                <p><?= $escaper->escapeHtml(__('Store view %1 · Orders from %2 through %3 (UTC)', $data['stores'][$head['store_id']] ?? $head['store_id'], $head['from_date'], $head['to_date'])) ?></p>
+                <p><?= $escaper->escapeHtml(__('Required notice languages: %1', implode(', ', $head['scope']['locales']))) ?></p>
+                <ul>
+                    <?php foreach ($head['scope']['products'] as $product): ?>
+                        <li><?= $escaper->escapeHtml($product['lots'] ? __('%1 · Lots %2', $product['sku'], implode(', ', $product['lots'])) : __('%1 · All lots', $product['sku'])) ?></li>
+                    <?php endforeach; ?>
+                </ul>
+            <?php endif; ?>
+            <?php if (!$head || $data['scope_editable']): ?>
+                <?php $post($id ? 'scope' : 'create'); ?>
+                    <?php if (!$id): ?>
+                        <label for="incident-mode"><?= $escaper->escapeHtml(__('Mode')) ?></label>
+                        <select class="admin__control-select" id="incident-mode" name="fields[mode]">
+                            <option value="drill"><?= $escaper->escapeHtml(__('Drill')) ?></option>
+                            <option value="incident"><?= $escaper->escapeHtml(__('Incident')) ?></option>
+                        </select>
+                    <?php endif; ?>
+                    <label for="incident-title"><?= $escaper->escapeHtml(__('Case title')) ?></label>
+                    <input class="admin__control-text" required maxlength="120" id="incident-title" name="fields[title]" value="<?= $escaper->escapeHtmlAttr($head['title'] ?? '') ?>">
+                    <label for="incident-store"><?= $escaper->escapeHtml(__('Order store view')) ?></label>
+                    <select class="admin__control-select" required id="incident-store" name="fields[store_id]">
+                        <option value=""><?= $escaper->escapeHtml(__('Choose a store view')) ?></option>
+                        <?php foreach ($data['stores'] as $storeId => $label): ?>
+                            <option value="<?= $escaper->escapeHtmlAttr($storeId) ?>" <?= $storeId === (int)($head['store_id'] ?? 0) ? 'selected' : '' ?>><?= $escaper->escapeHtml($label) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                    <label for="incident-from"><?= $escaper->escapeHtml(__('First order date (UTC)')) ?></label>
+                    <input type="date" class="admin__control-text" required id="incident-from" name="fields[from_date]" value="<?= $escaper->escapeHtmlAttr($head['from_date'] ?? '') ?>">
+                    <label for="incident-to"><?= $escaper->escapeHtml(__('Last order date (UTC)')) ?></label>
+                    <input type="date" class="admin__control-text" required id="incident-to" name="fields[to_date]" value="<?= $escaper->escapeHtmlAttr($head['to_date'] ?? '') ?>">
+                    <label for="incident-products"><?= $escaper->escapeHtml(__('Product SKUs and lots')) ?></label>
+                    <textarea class="admin__control-textarea" rows="4" required id="incident-products" name="fields[products]" aria-describedby="incident-product-help"><?= $escaper->escapeHtml($head ? $block->scopeText($head['scope']['products']) : '') ?></textarea>
+                    <p id="incident-product-help"><?= $escaper->escapeHtml(__('Enter one exact SKU per line. Use SKU | LOT-1, LOT-2 for specific lots. A SKU on its own includes all lots.')) ?></p>
+                    <label for="incident-locales"><?= $escaper->escapeHtml(__('Required notice languages')) ?></label>
+                    <input class="admin__control-text" required maxlength="120" id="incident-locales" name="fields[locales]" placeholder="en-IE, fr-FR" value="<?= $escaper->escapeHtmlAttr(implode(', ', $head['scope']['locales'] ?? [])) ?>">
+                    <p><?= $escaper->escapeHtml(__('Use the languages required in the Member States where the product was made available. Scope can be edited until the first assessment or notice is saved.')) ?></p>
+                    <button class="action-default primary" type="submit"><?= $escaper->escapeHtml($id ? __('Save scope') : __('Create case')) ?></button>
+                </form>
+            <?php endif; ?>
+        </section>
+        <?php if ($head): ?>
+            <section id="incident-impact">
+                <h3><?= $escaper->escapeHtml(__('Order impact preview')) ?></h3>
+                <p><?= $escaper->escapeHtml(__('The preview uses sold product IDs, the order store view and UTC order dates. Verify fulfillment and lot evidence before confirming or excluding an item.')) ?></p>
+                <?php if ($data['overflow']): ?>
+                    <div class="message message-warning"><?= $escaper->escapeHtml(__('More than %1 matching lines. Narrow the store, dates or product scope before assessing this case.', Impact::MAX_ITEMS)) ?></div>
+                <?php else: ?>
+                    <?php $metrics = [
+                        'candidate_orders' => __('Candidate orders'), 'candidates' => __('Candidate lines'),
+                        'unreviewed' => __('Unreviewed lines'), 'affected_orders' => __('Confirmed affected orders'),
+                        'affected' => __('Confirmed affected lines'), 'excluded' => __('Excluded lines'),
+                        'open_remedies' => __('Unresolved remedies'), 'detached' => __('Retained lines outside current preview'),
+                    ]; ?>
+                    <dl class="incident-metrics">
+                        <?php foreach ($metrics as $key => $label): ?>
+                            <div><dt><?= $escaper->escapeHtml($label) ?></dt><dd><?= $escaper->escapeHtml($data['summary'][$key]) ?></dd></div>
+                        <?php endforeach; ?>
+                    </dl>
+                    <?php if ($data['items']): ?>
+                        <div class="incident-grid">
+                            <table class="data-grid">
+                                <thead><tr>
+                                    <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Order ID')) ?></th>
+                                    <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Item ID')) ?></th>
+                                    <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Sold SKU')) ?></th>
+                                    <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Order date (UTC)')) ?></th>
+                                    <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Order state')) ?></th>
+                                    <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Assessment')) ?></th>
+                                    <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Remedy')) ?></th>
+                                </tr></thead>
+                                <tbody>
+                                <?php foreach (array_slice($data['items'], 0, Records::PAGE_SIZE, true) as $itemId => $item): ?>
+                                    <?php $row = $item['sales'] ?? $item['assessment']; ?>
+                                    <tr>
+                                        <td><?= $escaper->escapeHtml($row['order_id']) ?></td>
+                                        <td><a href="<?= $escaper->escapeUrl($url(['id' => $id, 'p' => $page, 'item' => $itemId, '_fragment' => 'incident-item'])) ?>"><?= $escaper->escapeHtml($itemId) ?></a></td>
+                                        <td><?= $escaper->escapeHtml($row['sku'] !== null && $row['sku'] !== '' ? $row['sku'] : __('Unavailable')) ?></td>
+                                        <td><?= $escaper->escapeHtml($row['order_date'] ?? __('Unavailable')) ?></td>
+                                        <td><?= $escaper->escapeHtml($row['order_state'] ?? __('Unavailable')) ?></td>
+                                        <td><?= $escaper->escapeHtml($statuses[$item['assessment']['decision'] ?? ''] ?? __('Unreviewed')) ?></td>
+                                        <td><?= $escaper->escapeHtml($statuses[$item['assessment']['remedy'] ?? 'none']) ?></td>
+                                    </tr>
+                                <?php endforeach; ?>
+                                </tbody>
+                            </table>
+                        </div>
+                    <?php elseif ($page === 1): ?>
+                        <p><?= $escaper->escapeHtml(__('No order items match the scope.')) ?></p>
+                    <?php endif; ?>
+                    <?php $pager(['id' => $id, '_fragment' => 'incident-impact'], 'p', $page, count($data['items']) > Records::PAGE_SIZE); ?>
+                <?php endif; ?>
+            </section>
+            <?php if ($data['selected']): ?>
+                <?php
+                $item = $data['selected'];
+                $idField = $data['item_id'];
+                $assessment = $item['assessment'];
+                $lots = $assessment ? $block->lots($assessment['lots']) : '';
+                ?>
+                <section id="incident-item">
+                    <h3><?= $escaper->escapeHtml(__('Order item %1', $idField)) ?></h3>
+                    <?php if ($item['sales']): ?>
+                        <p><?= $escaper->escapeHtml(__('Quantity ordered: %1', $item['sales']['qty_ordered'])) ?></p>
+                        <?php if ($item['sales']['parent_item_id']): ?>
+                            <p><?= $escaper->escapeHtml(__('Parent order item: %1. Review the order structure so the same physical units are counted once.', $item['sales']['parent_item_id'])) ?></p>
+                        <?php endif; ?>
+                    <?php endif; ?>
+                    <?php if ($assessment): ?>
+                        <p><?= $escaper->escapeHtml(__('Assessment: %1 · Affected quantity %2 · Evidence %3', $statuses[$assessment['decision']], $assessment['affected_qty'], $data['evidence'][$assessment['evidence_id']]['reference'] ?? $assessment['evidence_id'])) ?></p>
+                        <?php if ($lots !== ''): ?>
+                            <p><?= $escaper->escapeHtml(__('Affected lots: %1', $lots)) ?></p>
+                        <?php endif; ?>
+                        <?php if ($assessment['remedy_evidence_id']): ?>
+                            <p><?= $escaper->escapeHtml(__('Remedy: %1 / %2 · Evidence %3', $statuses[$assessment['remedy_type']], $statuses[$assessment['remedy']], $data['evidence'][$assessment['remedy_evidence_id']]['reference'] ?? $assessment['remedy_evidence_id'])) ?></p>
+                        <?php endif; ?>
+                    <?php endif; ?>
+                    <?php if ($open && $manage && (!$assessment || $assessment['remedy'] === 'none')): ?>
+                        <?php if ($item['sales']): ?>
+                            <?php $post('assess'); ?>
+                                <input type="hidden" name="fields[item_id]" value="<?= $escaper->escapeHtmlAttr($idField) ?>">
+                                <label for="incident-assessment"><?= $escaper->escapeHtml(__('Assessment decision')) ?></label>
+                                <select class="admin__control-select" id="incident-assessment" name="fields[decision]">
+                                    <option value="affected" <?= ($assessment['decision'] ?? '') === 'affected' ? 'selected' : '' ?>><?= $escaper->escapeHtml(__('Confirm affected')) ?></option>
+                                    <option value="excluded" <?= ($assessment['decision'] ?? '') === 'excluded' ? 'selected' : '' ?>><?= $escaper->escapeHtml(__('Exclude with evidence')) ?></option>
+                                </select>
+                                <?php $evidenceField('evidence_id', __('Assessment evidence'), $item['lots'] ? ['traceability'] : ['traceability', 'safety_assessment'], (int)($assessment['evidence_id'] ?? 0)); ?>
+                                <label for="incident-qty"><?= $escaper->escapeHtml(__('Affected quantity')) ?></label>
+                                <input class="admin__control-text" inputmode="decimal" maxlength="13" id="incident-qty" name="fields[affected_qty]" value="<?= $escaper->escapeHtmlAttr($assessment['affected_qty'] ?? '') ?>">
+                                <?php if ($item['lots']): ?>
+                                    <label for="incident-lots"><?= $escaper->escapeHtml(__('Verified affected lot codes')) ?></label>
+                                    <input class="admin__control-text" maxlength="1200" id="incident-lots" name="fields[lots]" value="<?= $escaper->escapeHtmlAttr($lots) ?>">
+                                    <p><?= $escaper->escapeHtml(__('Separate codes with commas. Lots in this scope: %1.', implode(', ', $item['lots']))) ?></p>
+                                <?php endif; ?>
+                                <button class="action-default primary" type="submit"><?= $escaper->escapeHtml(__('Save assessment')) ?></button>
+                            </form>
+                        <?php endif; ?>
+                        <?php if ($assessment): ?>
+                            <?php $post('clear_assessment'); ?>
+                                <input type="hidden" name="fields[item_id]" value="<?= $escaper->escapeHtmlAttr($idField) ?>">
+                                <label><input type="checkbox" name="fields[confirm]" value="1" required> <?= $escaper->escapeHtml(__('Return this item to unreviewed.')) ?></label>
+                                <button class="action-default" type="submit"><?= $escaper->escapeHtml(__('Clear assessment')) ?></button>
+                            </form>
+                        <?php endif; ?>
+                    <?php endif; ?>
+                    <?php if ($open && $manage && ($assessment['decision'] ?? '') === 'affected'): ?>
+                        <h4><?= $escaper->escapeHtml(__('Record remedy progress')) ?></h4>
+                        <?php $post('remedy'); ?>
+                            <input type="hidden" name="fields[item_id]" value="<?= $escaper->escapeHtmlAttr($idField) ?>">
+                            <label for="incident-remedy-type"><?= $escaper->escapeHtml(__('Remedy type')) ?></label>
+                            <select class="admin__control-select" id="incident-remedy-type" name="fields[remedy_type]">
+                                <?php foreach (Input::REMEDIES as $type): ?>
+                                    <option value="<?= $escaper->escapeHtmlAttr($type) ?>" <?= $assessment['remedy_type'] === $type ? 'selected' : '' ?>><?= $escaper->escapeHtml($statuses[$type]) ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                            <label for="incident-remedy-state"><?= $escaper->escapeHtml(__('Remedy status')) ?></label>
+                            <select class="admin__control-select" id="incident-remedy-state" name="fields[remedy]">
+                                <?php foreach (Input::REMEDY_STATES as $state): ?>
+                                    <option value="<?= $escaper->escapeHtmlAttr($state) ?>" <?= $assessment['remedy'] === $state ? 'selected' : '' ?>><?= $escaper->escapeHtml($statuses[$state]) ?></option>
+                                <?php endforeach; ?>
+                                <option value="none"><?= $escaper->escapeHtml(__('Reset to no remedy')) ?></option>
+                            </select>
+                            <?php $evidenceField('remedy_evidence_id', __('Remedy evidence'), ['remedy'], (int)($assessment['remedy_evidence_id'] ?? 0)); ?>
+                            <label><input type="checkbox" name="fields[confirm]" value="1" required> <?= $escaper->escapeHtml(__('The evidence supports recording this status for the assessed quantity.')) ?></label>
+                            <button class="action-default primary" type="submit"><?= $escaper->escapeHtml(__('Save remedy status')) ?></button>
+                        </form>
+                    <?php endif; ?>
+                </section>
+            <?php endif; ?>
+            <section id="incident-evidence">
+                <h3><?= $escaper->escapeHtml(__('Evidence references')) ?></h3>
+                <p><?= $escaper->escapeHtml(__('Use identifiers from your controlled evidence store. Keep customer details, documents and private links in that authorized system.')) ?></p>
+                <?php if ($data['evidence']): ?>
+                    <ul>
+                        <?php foreach ($data['evidence'] as $row): ?>
+                            <li><?= $escaper->escapeHtml(__('%1 · %2', $row['reference'], $evidenceKinds[$row['kind']])) ?></li>
+                        <?php endforeach; ?>
+                    </ul>
+                <?php endif; ?>
+                <?php if ($open && $manage): ?>
+                    <?php $post('evidence'); ?>
+                        <label for="incident-evidence-kind"><?= $escaper->escapeHtml(__('Evidence type')) ?></label>
+                        <select class="admin__control-select" id="incident-evidence-kind" name="fields[kind]">
+                            <?php foreach ($evidenceKinds as $kind => $label): ?>
+                                <option value="<?= $escaper->escapeHtmlAttr($kind) ?>"><?= $escaper->escapeHtml($label) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                        <label for="incident-evidence-reference"><?= $escaper->escapeHtml(__('Document reference')) ?></label>
+                        <input class="admin__control-text" maxlength="120" required id="incident-evidence-reference" name="fields[reference]">
+                        <button class="action-default" type="submit"><?= $escaper->escapeHtml(__('Add evidence reference')) ?></button>
+                    </form>
+                <?php endif; ?>
+            </section>
+            <section id="incident-notice">
+                <h3><?= $escaper->escapeHtml(__('Localized recall notices')) ?></h3>
+                <p><?= $escaper->escapeHtml(__('Use the EU recall notice template to review the wording, image and layout. Keep essential identifying details available as text.')) ?>
+                    <a href="https://eur-lex.europa.eu/eli/reg_impl/2024/1435/oj/eng"><?= $escaper->escapeHtml(__('Official EU template')) ?></a>
+                </p>
+                <?php $locale = $data['locale']; ?>
+                <nav class="incident-nav" aria-label="<?= $escaper->escapeHtmlAttr(__('Notice languages')) ?>">
+                    <?php foreach ($head['scope']['locales'] as $language): ?>
+                        <?php if ($language === $locale): ?>
+                            <strong aria-current="page"><?= $escaper->escapeHtml($language) ?></strong>
+                        <?php else: ?>
+                            <a hreflang="<?= $escaper->escapeHtmlAttr($language) ?>" href="<?= $escaper->escapeUrl($url(['id' => $id, 'locale' => $language, '_fragment' => 'incident-notice'])) ?>"><?= $escaper->escapeHtml($language) ?></a>
+                        <?php endif; ?>
+                    <?php endforeach; ?>
+                </nav>
+                <?php
+                $notice = $data['notices'][$locale] ?? null;
+                $content = $notice['content'] ?? [];
+                $approval = $notice['approval_revision'] ?? null;
+                ?>
+                <?php if ($notice): ?>
+                    <p><?= $escaper->escapeHtml($approval ? __('Approved at revision %1', $approval) : __('Draft saved')) ?></p>
+                    <p><?= $escaper->escapeHtml(__('Product image evidence reference: %1', $data['evidence'][$notice['image_evidence_id']]['reference'] ?? $notice['image_evidence_id'])) ?></p>
+                    <div class="incident-preview" lang="<?= $escaper->escapeHtmlAttr($locale) ?>">
+                        <h4><?= $escaper->escapeHtml($content['headline']) ?></h4>
+                        <?php foreach (['product_name', 'brand', 'identification', 'sold', 'hazard', 'instructions', 'remedy_details', 'contact', 'share'] as $field): ?>
+                            <?php if ($content[$field] !== ''): ?>
+                                <p><?= $escaper->escapeHtml($content[$field]) ?></p>
+                            <?php endif; ?>
+                        <?php endforeach; ?>
+                    </div>
+                    <?php if ($content['remedies']): ?>
+                        <p><?= $escaper->escapeHtml(__('Offered remedies: %1', implode(', ', array_map(static fn(string $choice): string => (string)$statuses[$choice], $content['remedies'])))) ?></p>
+                    <?php endif; ?>
+                    <?php if ($content['exception_reason'] !== ''): ?>
+                        <p><?= $escaper->escapeHtml(__('Internal single-remedy justification: %1', $content['exception_reason'])) ?></p>
+                    <?php endif; ?>
+                <?php else: ?>
+                    <p><?= $escaper->escapeHtml(__('No draft for this language.')) ?></p>
+                <?php endif; ?>
+                <?php if ($open && $manage): ?>
+                    <?php if (!$approval): ?>
+                        <?php $post('notice'); ?>
+                            <input type="hidden" name="fields[locale]" value="<?= $escaper->escapeHtmlAttr($locale) ?>">
+                            <?php $evidenceField('image_evidence_id', __('Product image evidence'), ['product_image'], (int)($notice['image_evidence_id'] ?? 0)); ?>
+                            <?php foreach (Input::NOTICE_FIELDS as $field => $limit): ?>
+                                <label for="incident-notice-<?= $escaper->escapeHtmlAttr($field) ?>"><?= $escaper->escapeHtml($noticeFields[$field]) ?></label>
+                                <textarea class="admin__control-textarea" rows="2" id="incident-notice-<?= $escaper->escapeHtmlAttr($field) ?>" maxlength="<?= $escaper->escapeHtmlAttr($limit) ?>" name="fields[<?= $escaper->escapeHtmlAttr($field) ?>]"><?= $escaper->escapeHtml($content[$field] ?? '') ?></textarea>
+                            <?php endforeach; ?>
+                            <fieldset>
+                                <legend><?= $escaper->escapeHtml(__('Offered remedies')) ?></legend>
+                                <?php foreach (Input::REMEDIES as $type): ?>
+                                    <label>
+                                        <input type="checkbox" name="fields[remedies][]" value="<?= $escaper->escapeHtmlAttr($type) ?>" <?= in_array($type, $content['remedies'] ?? [], true) ? 'checked' : '' ?>>
+                                        <?= $escaper->escapeHtml($statuses[$type]) ?>
+                                    </label>
+                                <?php endforeach; ?>
+                            </fieldset>
+                            <button class="action-default primary" type="submit"><?= $escaper->escapeHtml(__('Save notice draft')) ?></button>
+                        </form>
+                    <?php endif; ?>
+                    <?php if ($notice && !$approval): ?>
+                        <?php $post('approve'); ?>
+                            <input type="hidden" name="fields[locale]" value="<?= $escaper->escapeHtmlAttr($locale) ?>">
+                            <label>
+                                <input type="checkbox" name="fields[confirm]" value="1" required>
+                                <?= $escaper->escapeHtml(__('I reviewed the saved wording in this language against the official template and checked the product image, identifiers, consumer instructions, remedies and public contact channel.')) ?>
+                            </label>
+                            <button class="action-default primary" type="submit"><?= $escaper->escapeHtml(__('Approve saved notice for this language')) ?></button>
+                        </form>
+                    <?php elseif ($approval): ?>
+                        <?php $post('revoke'); ?>
+                            <input type="hidden" name="fields[locale]" value="<?= $escaper->escapeHtmlAttr($locale) ?>">
+                            <label><input type="checkbox" name="fields[confirm]" value="1" required> <?= $escaper->escapeHtml(__('Return this notice to draft for review.')) ?></label>
+                            <button class="action-default" type="submit"><?= $escaper->escapeHtml(__('Revoke notice approval')) ?></button>
+                        </form>
+                    <?php endif; ?>
+                <?php endif; ?>
+            </section>
+            <section id="incident-history">
+                <h3><?= $escaper->escapeHtml(__('Case history')) ?></h3>
+                <?php
+                $actions = [
+                    'create' => __('Case created'), 'scope' => __('Scope updated'), 'evidence' => __('Evidence added'),
+                    'assess' => __('Item assessed'), 'clear_assessment' => __('Assessment cleared'),
+                    'remedy' => __('Remedy recorded'), 'notice' => __('Draft saved'), 'approve' => __('Notice approved'),
+                    'revoke' => __('Approval revoked'), 'close' => __('Case closed'), 'reopen' => __('Case reopened'),
+                ];
+                ?>
+                <div class="incident-grid">
+                    <table class="data-grid">
+                        <thead><tr>
+                            <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Revision')) ?></th>
+                            <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Admin user ID')) ?></th>
+                            <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Time (UTC)')) ?></th>
+                            <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Action')) ?></th>
+                            <th scope="col" class="data-grid-th"><?= $escaper->escapeHtml(__('Detail')) ?></th>
+                        </tr></thead>
+                        <tbody>
+                        <?php foreach (array_slice($data['events'], 0, Records::PAGE_SIZE) as $event): ?>
+                            <tr>
+                                <td><?= $escaper->escapeHtml($event['revision']) ?></td>
+                                <td><?= $escaper->escapeHtml($event['actor_id']) ?></td>
+                                <td><?= $escaper->escapeHtml($event['created_at']) ?></td>
+                                <td><?= $escaper->escapeHtml($actions[$event['action']] ?? $event['action']) ?></td>
+                                <td><?= $escaper->escapeHtml($event['detail']) ?></td>
+                            </tr>
+                        <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+                <?php $pager(['id' => $id, '_fragment' => 'incident-history'], 'history', $data['history_page'], count($data['events']) > Records::PAGE_SIZE); ?>
+            </section>
+            <?php if ($manage): ?>
+                <section>
+                    <h3><?= $escaper->escapeHtml(__('Case status')) ?></h3>
+                    <?php if ($open): ?>
+                        <?php $post('close'); ?>
+                            <label><input type="checkbox" name="fields[confirm]" value="1" required> <?= $escaper->escapeHtml(__('I reviewed the order impact, remedy records and required notice approvals.')) ?></label>
+                            <button class="action-default" type="submit"><?= $escaper->escapeHtml(__('Close case')) ?></button>
+                        </form>
+                    <?php else: ?>
+                        <?php $post('reopen'); ?>
+                            <label><input type="checkbox" name="fields[confirm]" value="1" required> <?= $escaper->escapeHtml(__('Reopen this case for additional review.')) ?></label>
+                            <button class="action-default" type="submit"><?= $escaper->escapeHtml(__('Reopen case')) ?></button>
+                        </form>
+                        <?php $post('purge'); ?>
+                            <label><input type="checkbox" name="fields[confirm]" value="1" required> <?= $escaper->escapeHtml(__('I reviewed the retention requirements and authorize permanent deletion of this case and its local history.')) ?></label>
+                            <button class="action-default" type="submit"><?= $escaper->escapeHtml(__('Delete closed case permanently')) ?></button>
+                        </form>
+                    <?php endif; ?>
+                </section>
+            <?php endif; ?>
+        <?php endif; ?>
+    <?php endif; ?>
+</div>

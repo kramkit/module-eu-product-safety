@@ -1,0 +1,18 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <head>
+        <css src="KramKit_EuProductSafety::css/import.css"/>
+    </head>
+    <body>
+        <referenceContainer name="content">
+            <block class="KramKit\EuProductSafety\Block\Adminhtml\ImportWorkspace"
+                   name="kramkit.safety.import" template="KramKit_EuProductSafety::import.phtml">
+                <block class="Magento\Backend\Block\Template" name="kramkit.safety.builder" as="builder"
+                       template="KramKit_EuProductSafety::builder.phtml"/>
+                <block class="KramKit\EuProductSafety\Block\Adminhtml\ImportWorkspace"
+                       name="kramkit.safety.rule_sets" as="rule_sets"
+                       template="KramKit_EuProductSafety::assignment-rule-sets.phtml"/>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

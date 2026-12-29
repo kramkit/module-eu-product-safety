@@ -1,0 +1,94 @@
+.kk-safety-import .kk-import-fields {
+    display: grid;
+    gap: 1.6rem 2.4rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(28rem, 100%), 1fr));
+    margin-block: 1.8rem;
+}
+
+.kk-safety-import .kk-import-fields .admin__field {
+    display: grid;
+    gap: .6rem;
+    justify-items: start;
+    margin: 0;
+}
+
+.kk-safety-import .kk-import-rules {
+    grid-column: 1 / -1;
+}
+
+.kk-safety-import .kk-import-rules textarea {
+    max-width: 84rem;
+    width: 100%;
+}
+
+.kk-safety-import pre {
+    max-width: 100%;
+    white-space: pre-wrap;
+}
+
+.kk-safety-import details,
+.kk-safety-import .kk-import-actions,
+.kk-safety-import .kk-import-summary {
+    margin-block: 1.6rem;
+}
+
+.kk-safety-import .kk-import-actions,
+.kk-safety-import .kk-import-summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.2rem 2.4rem;
+}
+
+.kk-safety-import .kk-import-summary {
+    list-style: none;
+    padding: 0;
+}
+
+.kk-safety-import .kk-import-table {
+    overflow-x: auto;
+    overflow-wrap: anywhere;
+}
+
+.kk-builder { max-width: 120rem; margin: 1.6rem 0 3.2rem; }
+.kk-builder [hidden] { display: none !important; }
+.kk-builder > fieldset { padding: 1.8rem 2.2rem; margin: 2.6rem 0 2rem; border: 1px solid #c2ccd2; min-width: 0; }
+.kk-builder > fieldset legend { font-size: 1.8rem; font-weight: 600; padding: 0 .8rem; margin: 0; width: auto; }
+.kk-builder label { display: block; font-weight: 600; min-width: 0; margin: 0; }
+.kk-builder select, .kk-builder input:not([type=checkbox]), .kk-builder textarea { display: block; box-sizing: border-box; width: 100%; max-width: 100%; border: 1px solid #858f97; margin-top: .5rem; padding: .8rem; font: inherit; font-weight: 400; background-color: #fff; min-height: 3.7rem; }
+.kk-builder input[type=checkbox] { vertical-align: text-bottom; margin-inline-end: .5rem; }
+.kk-builder .kk-rule { margin: 1.2rem 0; background: #f3f7f8; padding: 1.8rem; border-inline-start: .4rem solid #1a6176; }
+.kk-rule-bar, .kk-rule-buttons { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.kk-builder .kk-rule h3 { margin: 0; color: #1b4857; }
+.kk-builder .kk-target, .kk-builder .kk-condition { display: grid; grid-template-columns: minmax(14rem, 1fr) minmax(9rem, .6fr) minmax(20rem, 2fr) minmax(17rem, 1fr); gap: 1.4rem; margin: 1.6rem 0; align-items: end; }
+.kk-builder .kk-condition { grid-template-columns: minmax(0, 2fr) minmax(0, 2fr) minmax(16rem, 1fr); }
+.kk-builder .kk-condition label:first-child:has(+ label[hidden]) { grid-column: span 2; }
+.kk-builder .kk-condition button { grid-column: 3; min-height: 3.7rem; }
+.kk-builder .kk-preserve { margin-top: 2rem; }
+.kk-builder [data-rule-count], .kk-builder > span { color: #445864; padding: .8rem; display: inline-block; }
+.kk-import-actions a[aria-current=page] { font-weight: bold; border-bottom: .3rem solid #176479; color: #124456; }
+.kk-safety-import details.kk-trace { margin: .5rem 0; min-width: 18rem; }
+.kk-trace summary { color: #185c78; cursor: pointer; }
+.kk-trace div { margin: .6rem 0; }
+@media (max-width: 1050px) {
+    .kk-builder .kk-target, .kk-builder .kk-condition { grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr)); }
+    .kk-builder .kk-condition label:first-child:has(+ label[hidden]), .kk-builder .kk-condition button { grid-column: auto; }
+}
+
+.kk-import-rule-action {
+    margin-block: 1.6rem;
+}
+
+.kk-import-rule-action label {
+    display: block;
+    margin-block: .8rem;
+}
+
+.kk-import-rule-action input:not([type=hidden]) {
+    display: block;
+    width: min(100%, 48rem);
+}
+
+.kk-import-definition li {
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}

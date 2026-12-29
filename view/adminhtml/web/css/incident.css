@@ -1,0 +1,67 @@
+.kramkit-safety-incident {
+    max-width: 1240px;
+}
+
+.kramkit-safety-incident section {
+    margin: 2rem 0;
+    padding: 1.6rem;
+    border: 1px solid #d6d6d6;
+}
+
+.kramkit-safety-incident form {
+    margin: 1.3rem 0;
+}
+
+.kramkit-safety-incident form label {
+    display: block;
+    margin: 1rem 0 .6rem;
+}
+
+.kramkit-safety-incident input:not([type=checkbox]),
+.kramkit-safety-incident textarea,
+.kramkit-safety-incident select {
+    width: 100%;
+    max-width: 68rem;
+}
+
+.kramkit-safety-incident .action-default {
+    margin-top: .8rem;
+}
+
+.kramkit-safety-incident .incident-grid {
+    overflow-x: auto;
+}
+
+.kramkit-safety-incident .incident-nav a {
+    display: inline-block;
+    margin: 0 1.5rem 1rem 0;
+}
+
+.kramkit-safety-incident .incident-preview {
+    padding: 1rem 1.5rem;
+    border: .5rem solid #ad2426;
+    max-width: 70rem;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+
+.kramkit-safety-incident .incident-preview h4 {
+    font-size: 1.8rem;
+    margin: .5rem 0;
+}
+
+.kramkit-safety-incident .incident-metrics {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .7rem 2rem;
+    margin: 1rem 0;
+}
+
+.kramkit-safety-incident .incident-metrics div {
+    min-width: 14rem;
+}
+
+.kramkit-safety-incident .incident-metrics dd {
+    font-size: 1.8rem;
+    font-weight: 600;
+}

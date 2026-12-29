@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <preference for="KramKit\EuProductSafety\Api\ProductSafetyInterface" type="KramKit\EuProductSafety\Model\Api\ProductSafety"/>
+    <type name="Magento\Framework\Console\CommandList">
+        <arguments>
+            <argument name="commands" xsi:type="array">
+                <item name="kramkit_safety_audit" xsi:type="object">KramKit\EuProductSafety\Console\Audit</item>
+                <item name="kramkit_safety_import" xsi:type="object">KramKit\EuProductSafety\Console\Import</item>
+                <item name="kramkit_safety_monitor" xsi:type="object">KramKit\EuProductSafety\Console\Monitor</item>
+            </argument>
+        </arguments>
+    </type>
+    <type name="Magento\CatalogGraphQl\Model\Resolver\Product\Identity">
+        <plugin name="kramkit_safety_api_tags" type="KramKit\EuProductSafety\Plugin\GraphTags"/>
+    </type>
+</config>

@@ -1,0 +1,144 @@
+<?php
+/** @var \Magento\Backend\Block\Template $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$data = $block->getData('choices');
+$copy = $data['copy'] ?? [];
+$settings = $copy['settings'] ?? [];
+$catalog = !empty($settings['catalog_attribute']);
+$initial = $settings['rules'] ?? [];
+$advanced = false;
+foreach ($initial as &$sourceRule) {
+    unset($sourceRule['revision']);
+    if (isset($copy['set_name'])) {
+        $types = array_column($sourceRule['conditions'] ?? [], 'type');
+        $advanced = $advanced || $sourceRule['type'] !== 'group' || array_intersect(['brand', 'manufacturer'], $types);
+    }
+}
+unset($sourceRule);
+?>
+<form action="<?= $escaper->escapeUrl($block->getUrl('*/*/upload')) ?>" method="post" enctype="multipart/form-data"
+      class="kk-builder" data-mage-init='{"KramKit_EuProductSafety/js/assignment-builder":{}}'
+      data-initial="<?= $escaper->escapeHtmlAttr(json_encode($initial, JSON_THROW_ON_ERROR)) ?>">
+    <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+    <h2><?= $escaper->escapeHtml(__('Preview assignments')) ?></h2>
+    <?php if (isset($copy['set_name'])): ?>
+        <p><?= $escaper->escapeHtml(__(
+            'Editing a copy of %1, revision %2. Review the preview to save these changes.',
+            $copy['set_name'],
+            $copy['set_revision']
+        )) ?></p>
+    <?php elseif ($copy): ?>
+        <p><?= $escaper->escapeHtml(__('Using rule definitions from job #%1. New previews use the current template revisions.', $copy['job_id'])) ?></p>
+    <?php endif; ?>
+    <fieldset class="kk-source">
+        <legend><?= $escaper->escapeHtml(__('1 · Choose products')) ?></legend>
+        <div class="kk-import-fields">
+            <label><?= $escaper->escapeHtml(__('Store view')) ?>
+                <select id="kk-import-store" name="store_id" required>
+                    <option value=""><?= $escaper->escapeHtml(__('Choose a store view')) ?></option>
+                    <?php foreach ($data['stores'] as $id => $store): ?>
+                        <?php if ($store['active']): ?>
+                            <option value="<?= (int)$id ?>" data-code="<?= $escaper->escapeHtmlAttr(
+                                $store['code']
+                            ) ?>" <?= (int)($copy['store_id'] ?? 0) === $id ? 'selected' : '' ?>>
+                                <?= $escaper->escapeHtml($store['label']) ?>
+                            </option>
+                        <?php endif; ?>
+                    <?php endforeach; ?>
+                </select>
+            </label>
+            <label data-builder-only hidden><?= $escaper->escapeHtml(__('Product source')) ?>
+                <select name="source_mode">
+                    <option value="csv"><?= $escaper->escapeHtml(__('Upload a CSV')) ?></option>
+                    <option value="catalog" <?= $catalog ? 'selected' : '' ?>>
+                        <?= $escaper->escapeHtml(__('Read from this catalog')) ?>
+                    </option>
+                </select>
+            </label>
+            <label data-source="csv" <?= $catalog ? 'hidden' : '' ?>><?= $escaper->escapeHtml(__('CSV file')) ?>
+                <input type="file" name="csv" accept=".csv,text/csv" required <?= $catalog ? 'disabled' : '' ?>>
+            </label>
+            <?php foreach (['sku' => __('SKU column header'), 'identifier' => __('Identifier column header')] as $field => $title): ?>
+                <label data-source="csv" <?= $catalog ? 'hidden' : '' ?>><?= $escaper->escapeHtml($title) ?>
+                    <input name="<?= $escaper->escapeHtmlAttr($field) ?>_column" maxlength="255" required
+                           <?= $catalog ? 'disabled' : '' ?>
+                           value="<?= $escaper->escapeHtmlAttr($catalog
+                               ? $field : ($settings['columns'][$field] ?? $field)) ?>">
+                </label>
+            <?php endforeach; ?>
+            <label data-source="catalog" <?= $catalog ? '' : 'hidden' ?>><?= $escaper->escapeHtml(__('Public ID attribute')) ?>
+                <select name="catalog_attribute" required <?= $catalog ? '' : 'disabled' ?>>
+                    <option value=""><?= $escaper->escapeHtml(__('Choose a custom text attribute')) ?></option>
+                    <?php foreach ($data['identifiers'] as $code => $label): ?>
+                        <option value="<?= $escaper->escapeHtmlAttr($code) ?>"
+                            <?= $code === ($settings['catalog_attribute'] ?? null) ? 'selected' : '' ?>>
+                            <?= $escaper->escapeHtml($label) ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+            </label>
+            <label data-source="catalog" <?= $catalog ? '' : 'hidden' ?>><?= $escaper->escapeHtml(__('SKU prefix (optional)')) ?>
+                <input name="sku_prefix" maxlength="64" <?= $catalog ? '' : 'disabled' ?>
+                       value="<?= $escaper->escapeHtmlAttr($settings['sku_prefix'] ?? '') ?>">
+            </label>
+        </div>
+        <p data-source="csv" <?= $catalog ? 'hidden' : '' ?>><?= $escaper->escapeHtml(__('Use a UTF-8 CSV with headers and up to 10,000 products.')) ?></p>
+        <p data-source="catalog" <?= $catalog ? '' : 'hidden' ?>><?= $escaper->escapeHtml(__('Reads up to 10,000 enabled, visible products. Choose only an attribute approved for public display. Use CSV for a larger catalog or individual hidden components.')) ?></p>
+    </fieldset>
+    <fieldset>
+        <legend><?= $escaper->escapeHtml(__('2 · Assign safety templates')) ?></legend>
+        <div class="kk-import-fields">
+            <label data-builder-only hidden><?= $escaper->escapeHtml(__('Assignment method')) ?>
+                <select data-method>
+                    <option value="visual"><?= $escaper->escapeHtml(__('Build rules visually')) ?></option>
+                    <option value="single"><?= $escaper->escapeHtml(__('One template for all rows')) ?></option>
+                    <option value="json" <?= $advanced ? 'selected' : '' ?>><?= $escaper->escapeHtml(__('Advanced JSON')) ?></option>
+                </select>
+            </label>
+            <label data-method-panel="single"><?= $escaper->escapeHtml(__('Template profile ID')) ?>
+                <input name="template" list="kk-profiles" inputmode="numeric" pattern="[1-9][0-9]*" maxlength="10">
+            </label>
+        </div>
+        <datalist id="kk-profiles">
+            <?php foreach ($data['profiles'] as $profile): ?>
+                <option value="<?= (int)$profile['profile_id'] ?>" data-store="<?= (int)$profile['store_id'] ?>">
+                    <?= $escaper->escapeHtml(__('%1 · v%2', $profile['label'], $profile['revision'])) ?>
+                </option>
+            <?php endforeach; ?>
+        </datalist>
+        <div data-method-panel="visual" hidden>
+            <p><?= $escaper->escapeHtml(__('The highest matching priority wins. A tie blocks staging. Use exact option IDs for dropdowns and multiselects.')) ?></p>
+            <div data-rules></div>
+            <button type="button" data-add-rule><?= $escaper->escapeHtml(__('Add rule')) ?></button>
+            <span role="status" data-rule-count></span>
+            <template data-field-options>
+                <select>
+                    <option value="store"><?= $escaper->escapeHtml(__('All products in this store')) ?></option>
+                    <option value="sku"><?= $escaper->escapeHtml(__('SKU')) ?></option>
+                    <option value="parent"><?= $escaper->escapeHtml(__('Parent SKU')) ?></option>
+                    <option value="category"><?= $escaper->escapeHtml(__('Category ID')) ?></option>
+                    <optgroup label="<?= $escaper->escapeHtmlAttr(__('Product attributes')) ?>">
+                        <?php foreach ($data['fields'] as $code => $label): ?>
+                            <option value="attribute:<?= $escaper->escapeHtmlAttr($code) ?>"><?= $escaper->escapeHtml($label) ?></option>
+                        <?php endforeach; ?>
+                    </optgroup>
+                </select>
+            </template>
+        </div>
+        <div data-method-panel="json">
+            <label><?= $escaper->escapeHtml(__('Assignment rules (JSON)')) ?>
+                <textarea name="rules" rows="7" maxlength="65536"><?= $escaper->escapeHtml($initial
+                    ? json_encode($initial, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE) : '') ?></textarea>
+            </label>
+            <p><?= $escaper->escapeHtml(__('Use either a template ID or a JSON rule list. Each rule needs a priority and a source reference.')) ?></p>
+        </div>
+        <p class="kk-preserve"><label>
+            <input type="checkbox" name="preserve" value="1"
+                <?= !$copy || !empty($settings['preserve']) ? 'checked' : '' ?>>
+            <?= $escaper->escapeHtml(__('Keep published assignments and stage only unassigned products')) ?>
+        </label></p>
+        <p><?= $escaper->escapeHtml(__('When unchecked, any existing publication blocks staging. No import overwrites a published profile.')) ?></p>
+    </fieldset>
+    <button type="submit" class="action-primary"><?= $escaper->escapeHtml(__('Create preview job')) ?></button>
+    <span><?= $escaper->escapeHtml(__('Review the result before creating drafts.')) ?></span>
+</form>

@@ -1,0 +1,41 @@
+.kk-product-review {
+    border: 1px solid #d6d6d6;
+    margin: 0 0 2rem;
+    padding: 1.6rem;
+}
+
+.kk-product-review h2,
+.kk-product-review h3 {
+    font-size: 1.6rem;
+    font-weight: 600;
+    margin-bottom: .8rem;
+}
+
+.kk-product-review ul {
+    padding-inline-start: 2rem;
+}
+
+.kk-product-review summary {
+    color: #007bdb;
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.kk-product-review-entry {
+    border-top: 1px solid #d6d6d6;
+    margin-top: 1.2rem;
+    padding-top: 1.2rem;
+}
+
+.kk-product-review-entry dt {
+    font-weight: 600;
+}
+
+.kk-product-review-entry dd {
+    margin: 0 0 .8rem;
+    overflow-wrap: anywhere;
+}
+
+.kk-product-review-warning {
+    white-space: pre-line;
+}

@@ -1,0 +1,125 @@
+.kk-safety {
+    margin-block: 1.25em;
+    padding: 1em;
+    border: 1px solid #c5cbd0;
+    border-radius: .45em;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    box-sizing: border-box;
+    overflow-wrap: anywhere;
+    text-align: start;
+    line-height: 1.5;
+}
+
+.kk-safety h2 {
+    margin: 0 0 .6em;
+    font-size: 1.3em;
+    font-weight: 650;
+}
+
+.kk-safety-entry[hidden], .kk-safety-option-toggle[hidden] {
+    display: none !important;
+}
+
+.kk-safety-status {
+    margin: 0;
+}
+
+.kk-safety-status:not(:empty) {
+    margin-block-end: .6em;
+}
+
+.kk-safety-option-toggle {
+    box-sizing: border-box;
+    min-block-size: 44px;
+    max-inline-size: 100%;
+    margin-block-end: .75em;
+    padding: .45em .75em;
+    font: inherit;
+    text-align: start;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+}
+
+.kk-safety-entry:not([hidden]) ~ .kk-safety-entry:not([hidden]) {
+    margin-block-start: .85em;
+    padding-block-start: .85em;
+    border-block-start: 1px solid #d7dbdf;
+}
+
+.kk-safety-entry-title {
+    display: block;
+    margin: 0 0 .25em;
+    font-size: 1em;
+    font-weight: 650;
+}
+
+.kk-safety-identifier {
+    margin: 0;
+}
+
+.kk-safety-warning {
+    margin-block-start: .6em;
+    padding: .65em .8em;
+    background: #fff6dd;
+    color: #3f2c0e;
+    border-inline-start: .22em solid #986207;
+    border-radius: .25em;
+}
+
+.kk-safety-warning p {
+    margin: .25em 0 0;
+}
+
+.kk-safety-contacts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12em), 1fr));
+    gap: .65em 1.25em;
+    margin-block-start: .75em;
+}
+
+.kk-safety-party div, .kk-safety-warning p {
+    white-space: pre-line;
+}
+
+.kk-safety-documents {
+    margin-block-start: .75em;
+}
+
+.kk-safety-documents ul {
+    list-style: disc;
+    padding-inline-start: 1.25em;
+    margin: .25em 0 0;
+}
+
+.kk-safety-compact {
+    margin-block: .65em;
+    padding: .65em;
+}
+
+.kk-safety-compact details {
+    margin-block-start: .4em;
+}
+
+.kk-safety-compact summary {
+    display: list-item;
+    width: fit-content;
+    max-inline-size: 100%;
+    min-block-size: 32px;
+    box-sizing: border-box;
+    padding-block: .3em;
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: .15em;
+}
+
+.kk-safety a {
+    text-decoration: underline;
+    text-underline-offset: .15em;
+}
+
+.kk-safety :is(a, summary, .kk-safety-option-toggle, h2[tabindex]):focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
+}

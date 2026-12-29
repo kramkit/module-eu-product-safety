@@ -1,0 +1,55 @@
+.kk-library-actions {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.2rem;
+    margin: 0 0 1.6rem;
+}
+
+.kk-library section,
+.kk-library details,
+.kk-library .data-grid {
+    margin-bottom: 2rem;
+}
+
+.kk-library summary {
+    cursor: pointer;
+    font-size: 1.6rem;
+    font-weight: 600;
+    margin-bottom: 1.2rem;
+}
+
+.kk-library dl {
+    display: grid;
+    gap: .6rem 1.6rem;
+    grid-template-columns: minmax(12rem, max-content) minmax(0, 1fr);
+    max-width: 90rem;
+}
+
+.kk-library dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+}
+
+.kk-library-form {
+    max-width: 68rem;
+}
+
+.kk-library-form input[type="text"],
+.kk-library-form input[type="email"],
+.kk-library-form input[type="url"],
+.kk-library-form textarea,
+.kk-library-form select {
+    width: 100%;
+}
+
+.kk-library-form label,
+.kk-library-confirm {
+    display: block;
+    margin: 1rem 0;
+}
+
+.kk-library-confirm input {
+    margin-right: .5rem;
+}
