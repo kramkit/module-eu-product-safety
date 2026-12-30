@@ -1,6 +1,8 @@
 # KramKit EU Product Safety
 
-**1.3.0 · Magento Open Source**
+**Release candidate 1.3.0-rc.1.** Evaluate on an isolated Magento store and verify a supported platform dependency lock with security checks enabled.
+
+**1.3.0-rc.1 · Magento Open Source**
 
 Review products in one store view, publish their safety information together and keep the last approved version visible while editing. Start in **Catalog → Safety Coverage** to see missing publications, follow links to unfinished variants or open an exact SKU from the product grid. Customers see the product type, their product's identifier, applicable warnings, the manufacturer and any EU responsible person. An administrator can trace the saved source, author and affected SKUs.
 
