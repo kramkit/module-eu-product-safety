@@ -1,7 +1,8 @@
 # Change history
 
-## 1.3.0 · 2026-12-29
+## 1.3.0-rc.1 · 2026-12-30
 
+- Public release candidate for evaluation in an isolated Magento store. Review the platform dependency advisories with security checks enabled before installation.
 - Save clean catalog and CSV previews as named rule sets in the original store. Compare revisions and proposed changes, inspect authors and comments, and restore an earlier definition as a new revision.
 - Launch a fresh preview from a recorded revision. Recheck the store and locale, pin current templates and keep the source revision visible. Concurrent edits require a fresh review.
 - Added two rule history tables and batched publication revision lookups for the optional marketplace adapter.
