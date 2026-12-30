@@ -1,8 +1,6 @@
 # KramKit EU Product Safety
 
-**Release candidate 1.3.0-rc.1.** Evaluate on an isolated Magento store and verify a supported platform dependency lock with security checks enabled.
-
-**1.3.0-rc.1 · Magento Open Source**
+**1.3.0 · Magento Open Source**
 
 Review products in one store view, publish their safety information together and keep the last approved version visible while editing. Start in **Catalog → Safety Coverage** to see missing publications, follow links to unfinished variants or open an exact SKU from the product grid. Customers see the product type, their product's identifier, applicable warnings, the manufacturer and any EU responsible person. An administrator can trace the saved source, author and affected SKUs.
 
@@ -12,7 +10,9 @@ This extension helps merchants prepare product-page information for [Article 19 
 
 Tested locally with Magento Open Source 2.4.9, PHP 8.4, MySQL 8.4, Luma and Hyvä Default 1.5.7. See [composer.json](composer.json) for dependency constraints. Test your own configuration in staging before deployment. The catalog reader uses Open Source product IDs. Adobe Commerce content staging and third-party quick views require separate compatibility work.
 
-Extract the archive into an empty `app/code/KramKit/EuProductSafety` directory so that `registration.php` sits directly inside it. Avoid installing a second copy. Run from the Magento root.
+The Composer acceptance profile used Magento Open Source 2.4.8-p5, PHP 8.4.29, `magento/magento-jwt-framework:2.0.3`, and Adobe Community Edition July, August, September and revised October 2026 security patches plus VULN-39341. Follow Adobe's [patch verification guidance](https://experienceleague.adobe.com/en/docs/experience-cloud-kcs/kbarticles/ka-50927) and [separate hotfix instructions](https://experienceleague.adobe.com/en/docs/commerce-knowledge-base/kb/announcements/commerce-apsb26-146). Keep Composer security checks enabled. This test verified the missing-image and stale-approval checks, reviewed publication and the public warning, manufacturer and identifier. Assess legal and product safety obligations separately.
+
+On this configured profile run `composer require kramkit/module-eu-product-safety:1.3.0` from the Magento root. For an archive installation, extract it to `app/code/KramKit/EuProductSafety` so that `registration.php` sits directly inside it. Install one copy and run the commands below from the Magento root.
 
 ```sh
 php bin/magento module:enable KramKit_EuProductSafety

@@ -1,5 +1,10 @@
 # Change history
 
+## 1.3.0 · 2026-12-30
+
+- Publish the runtime from `v1.3.0-rc.1`. The candidate entry below records the assignment and revision history changes.
+- Verified Composer installation, publication validation and the signed-out safety panel on the isolated Magento profile in the [installation guide](README.md). The optional marketplace adapter is versioned separately.
+
 ## 1.3.0-rc.1 · 2026-12-30
 
 - Public release candidate for evaluation in an isolated Magento store. Review the platform dependency advisories with security checks enabled before installation.
