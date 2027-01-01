@@ -1,5 +1,7 @@
 # KramKit EU Product Safety
 
+> [Guided demo](https://kramkit.com/extensions/eu-product-safety/#demo) · [Screenshots](https://kramkit.com/extensions/eu-product-safety/#extension-screenshots-title) · [Installation](https://kramkit.com/extensions/eu-product-safety/#installation) · [Check compatibility](https://kramkit.com/tools/compatibility/) · [Request a free assessment](https://kramkit.com/assessment/?service=install&module=eu-product-safety)
+
 **1.3.0 · Magento Open Source**
 
 Review products in one store view, publish their safety information together and keep the last approved version visible while editing. Start in **Catalog → Safety Coverage** to see missing publications, follow links to unfinished variants or open an exact SKU from the product grid. Customers see the product type, their product's identifier, applicable warnings, the manufacturer and any EU responsible person. An administrator can trace the saved source, author and affected SKUs.
